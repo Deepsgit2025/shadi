@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { cookies } from "next/headers";
 
@@ -30,17 +31,22 @@ function getAuthSecret(): string {
   if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 16) {
     return process.env.AUTH_SECRET;
   }
-  const dataDir = path.join(process.cwd(), "data");
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
+  const primaryDir = path.join(process.cwd(), "data");
+  const dataDir = process.env.NETLIFY ? path.join(os.tmpdir(), "shadi-data") : primaryDir;
+  try {
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true });
+    }
+    const secretPath = path.join(dataDir, ".auth_secret");
+    if (fs.existsSync(secretPath)) {
+      return fs.readFileSync(secretPath, "utf8").trim();
+    }
+    const generated = crypto.randomBytes(32).toString("hex");
+    fs.writeFileSync(secretPath, generated, { mode: 0o600 });
+    return generated;
+  } catch {
+    return "vivah-shadi-setu-default-hmac-secret-2027";
   }
-  const secretPath = path.join(dataDir, ".auth_secret");
-  if (fs.existsSync(secretPath)) {
-    return fs.readFileSync(secretPath, "utf8").trim();
-  }
-  const generated = crypto.randomBytes(32).toString("hex");
-  fs.writeFileSync(secretPath, generated, { mode: 0o600 });
-  return generated;
 }
 
 export function hashPassword(password: string): string {
