@@ -19,7 +19,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const info = getDb()
+    const db = await getDb();
+    const info = await db
       .prepare(
         `INSERT INTO transports (wedding_id, trip_type, vehicle_name, vehicle_number, driver_name, driver_phone, pickup_location, pickup_time, assigned_guests, status, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
@@ -53,7 +54,8 @@ export async function PATCH(request: Request) {
   const id = Number(b.id);
   if (!id) return NextResponse.json({ error: "ID required." }, { status: 400 });
 
-  getDb()
+  const db = await getDb();
+  await db
     .prepare("UPDATE transports SET status = ? WHERE id = ? AND wedding_id = ?")
     .run(b.status ?? "Scheduled", id, wid);
   return NextResponse.json({ ok: true });
@@ -68,6 +70,7 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "ID required." }, { status: 400 });
   const wid = session.weddingId || 1;
-  getDb().prepare("DELETE FROM transports WHERE id = ? AND wedding_id = ?").run(id, wid);
+  const db = await getDb();
+  await db.prepare("DELETE FROM transports WHERE id = ? AND wedding_id = ?").run(id, wid);
   return NextResponse.json({ ok: true });
 }

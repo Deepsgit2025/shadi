@@ -19,7 +19,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const info = getDb()
+    const db = await getDb();
+    const info = await db
       .prepare(
         `INSERT INTO catering_menus (wedding_id, event_title, expected_plates, veg_count, jain_count, non_veg_count, menu_items, elder_friendly_notes, vendor_name, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
@@ -50,6 +51,7 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "ID required." }, { status: 400 });
   const wid = session.weddingId || 1;
-  getDb().prepare("DELETE FROM catering_menus WHERE id = ? AND wedding_id = ?").run(id, wid);
+  const db = await getDb();
+  await db.prepare("DELETE FROM catering_menus WHERE id = ? AND wedding_id = ?").run(id, wid);
   return NextResponse.json({ ok: true });
 }

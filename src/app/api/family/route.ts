@@ -25,13 +25,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Only Wedding Owner can assign Owner role." }, { status: 403 });
     }
 
-    const db = getDb();
-    const exists = db.prepare("SELECT id FROM users WHERE lower(username) = ?").get(username);
+    const db = await getDb();
+    const exists = await db.prepare("SELECT id FROM users WHERE lower(username) = ?").get(username);
     if (exists) {
       return NextResponse.json({ error: "That username is already taken." }, { status: 409 });
     }
 
-    const info = db
+    const info = await db
       .prepare(
         `INSERT INTO users (username, password_hash, full_name, role, phone, side, relation, security_question, security_answer_hash, simple_mode_default, preferred_lang, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
@@ -66,13 +66,13 @@ export async function PATCH(request: Request) {
     const id = Number(b.id);
     if (!id) return NextResponse.json({ error: "User ID required." }, { status: 400 });
 
-    const db = getDb();
-    const existing = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as
+    const db = await getDb();
+    const existing = (await db.prepare("SELECT * FROM users WHERE id = ?").get(id)) as
       | Record<string, unknown>
       | undefined;
     if (!existing) return NextResponse.json({ error: "Member not found." }, { status: 404 });
 
-    db.prepare(
+    await db.prepare(
       "UPDATE users SET role = ?, phone = ?, relation = ?, simple_mode_default = ? WHERE id = ?"
     ).run(
       b.role ?? existing.role,
@@ -97,6 +97,7 @@ export async function DELETE(request: Request) {
   if (!id || id === session.id) {
     return NextResponse.json({ error: "Cannot remove current active account." }, { status: 400 });
   }
-  getDb().prepare("DELETE FROM users WHERE id = ?").run(id);
+  const db = await getDb();
+  await db.prepare("DELETE FROM users WHERE id = ?").run(id);
   return NextResponse.json({ ok: true });
 }

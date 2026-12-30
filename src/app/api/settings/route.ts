@@ -10,15 +10,15 @@ export async function PATCH(request: Request) {
 
   try {
     const b = await request.json();
-    const db = getDb();
-    const existing = db.prepare("SELECT * FROM wedding_profile WHERE id = 1").get() as
+    const db = await getDb();
+    const existing = (await db.prepare("SELECT * FROM wedding_profile WHERE id = 1").get()) as
       | Record<string, unknown>
       | undefined;
     if (!existing) {
       return NextResponse.json({ error: "Wedding profile not found." }, { status: 404 });
     }
 
-    db.prepare(
+    await db.prepare(
       `UPDATE wedding_profile SET
         wedding_name = ?, bride_name = ?, groom_name = ?, bride_parents = ?, groom_parents = ?,
         wedding_date = ?, wedding_location = ?, city = ?, tradition_style = ?, total_budget = ?,
@@ -51,15 +51,15 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json();
-  const db = getDb();
+  const db = await getDb();
 
   if (body.action === "clear_demo") {
-    clearDemoData(db);
+    await clearDemoData(db);
     return NextResponse.json({ ok: true, message: "Demo data cleared. Your live wedding data is untouched." });
   }
 
   if (body.action === "restore_demo") {
-    seedDemoWeddingContent(db);
+    await seedDemoWeddingContent(db);
     return NextResponse.json({ ok: true, message: "Demo data restored." });
   }
 

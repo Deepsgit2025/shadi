@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const wid = session.weddingId || 1;
   try {
     const b = await request.json();
-    const db = getDb();
+    const db = await getDb();
 
     if (b.action === "assign" || b.action === "move") {
       const roomId = Number(b.room_id);
@@ -20,23 +20,23 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Both room and guest are required." }, { status: 400 });
       }
 
-      const room = db
+      const room = (await db
         .prepare("SELECT * FROM rooms WHERE id = ? AND wedding_id = ?")
-        .get(roomId, wid) as { id: number; capacity: number; room_number: string } | undefined;
-      const guest = db
+        .get(roomId, wid)) as { id: number; capacity: number; room_number: string } | undefined;
+      const guest = (await db
         .prepare("SELECT * FROM guests WHERE id = ? AND wedding_id = ?")
-        .get(guestId, wid) as { id: number; guest_count: number; room_id: number | null } | undefined;
+        .get(guestId, wid)) as { id: number; guest_count: number; room_id: number | null } | undefined;
 
       if (!room || !guest) {
         return NextResponse.json({ error: "Room or guest not found." }, { status: 404 });
       }
 
       // Double-booking / occupancy check
-      const currentOccupants = db
+      const currentOccupants = (await db
         .prepare(
           "SELECT COALESCE(SUM(guest_count), 0) as total FROM guests WHERE room_id = ? AND wedding_id = ? AND id != ?"
         )
-        .get(roomId, wid, guestId) as { total: number };
+        .get(roomId, wid, guestId)) as { total: number };
 
       if (currentOccupants.total + guest.guest_count > room.capacity && !b.force) {
         return NextResponse.json(
@@ -49,23 +49,23 @@ export async function POST(request: Request) {
       }
 
       const oldRoomId = guest.room_id;
-      db.prepare("UPDATE guests SET room_id = ?, room_needed = 1 WHERE id = ? AND wedding_id = ?").run(
+      await db.prepare("UPDATE guests SET room_id = ?, room_needed = 1 WHERE id = ? AND wedding_id = ?").run(
         roomId,
         guestId,
         wid
       );
-      db.prepare("UPDATE rooms SET status = 'Occupied' WHERE id = ? AND wedding_id = ?").run(
+      await db.prepare("UPDATE rooms SET status = 'Occupied' WHERE id = ? AND wedding_id = ?").run(
         roomId,
         wid
       );
 
       // If moved from another room, mark old room Available if now empty
       if (oldRoomId && oldRoomId !== roomId) {
-        const remaining = db
+        const remaining = (await db
           .prepare("SELECT COUNT(*) as cnt FROM guests WHERE room_id = ? AND wedding_id = ?")
-          .get(oldRoomId, wid) as { cnt: number };
+          .get(oldRoomId, wid)) as { cnt: number };
         if (remaining.cnt === 0) {
-          db.prepare("UPDATE rooms SET status = 'Available' WHERE id = ? AND wedding_id = ?").run(
+          await db.prepare("UPDATE rooms SET status = 'Available' WHERE id = ? AND wedding_id = ?").run(
             oldRoomId,
             wid
           );
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Hotel name and room number are required." }, { status: 400 });
     }
 
-    const dupRoom = db
+    const dupRoom = await db
       .prepare(
         "SELECT id FROM rooms WHERE wedding_id = ? AND lower(hotel_name) = lower(?) AND lower(room_number) = lower(?)"
       )
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const info = db
+    const info = await db
       .prepare(
         `INSERT INTO rooms (wedding_id, hotel_name, room_number, room_type, floor, beds_count, elder_accessible, capacity, check_in_date, check_out_date, status, payment_status, notes, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
@@ -132,13 +132,13 @@ export async function PATCH(request: Request) {
     const id = Number(b.id);
     if (!id) return NextResponse.json({ error: "Room ID required." }, { status: 400 });
 
-    const db = getDb();
-    const existing = db
+    const db = await getDb();
+    const existing = (await db
       .prepare("SELECT * FROM rooms WHERE id = ? AND wedding_id = ?")
-      .get(id, wid) as Record<string, unknown> | undefined;
+      .get(id, wid)) as Record<string, unknown> | undefined;
     if (!existing) return NextResponse.json({ error: "Room not found." }, { status: 404 });
 
-    db.prepare(
+    await db.prepare(
       `UPDATE rooms SET hotel_name = ?, room_number = ?, room_type = ?, floor = ?, beds_count = ?, elder_accessible = ?, capacity = ?, check_in_date = ?, check_out_date = ?, status = ?, payment_status = ?, notes = ? WHERE id = ? AND wedding_id = ?`
     ).run(
       b.hotel_name ?? existing.hotel_name,
@@ -172,8 +172,8 @@ export async function DELETE(request: Request) {
   if (!id) return NextResponse.json({ error: "Room ID required." }, { status: 400 });
 
   const wid = session.weddingId || 1;
-  const db = getDb();
-  db.prepare("UPDATE guests SET room_id = NULL WHERE room_id = ? AND wedding_id = ?").run(id, wid);
-  db.prepare("DELETE FROM rooms WHERE id = ? AND wedding_id = ?").run(id, wid);
+  const db = await getDb();
+  await db.prepare("UPDATE guests SET room_id = NULL WHERE room_id = ? AND wedding_id = ?").run(id, wid);
+  await db.prepare("DELETE FROM rooms WHERE id = ? AND wedding_id = ?").run(id, wid);
   return NextResponse.json({ ok: true });
 }

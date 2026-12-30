@@ -30,8 +30,8 @@ export async function PATCH(request: Request) {
       ? body.fullName.trim()
       : session.fullName;
 
-  const db = getDb();
-  db.prepare(
+  const db = await getDb();
+  await db.prepare(
     "UPDATE users SET full_name = ?, simple_mode_default = ?, preferred_lang = ? WHERE id = ?"
   ).run(fullName, simpleModeDefault ? 1 : 0, preferredLang, session.id);
 

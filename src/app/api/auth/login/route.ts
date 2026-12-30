@@ -16,13 +16,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-    const user = db
+    const db = await getDb();
+    const user = (await db
       .prepare(
         `SELECT id, wedding_id, username, password_hash, full_name, role, simple_mode_default, preferred_lang
          FROM users WHERE lower(username) = ?`
       )
-      .get(username) as
+      .get(username)) as
       | {
           id: number;
           wedding_id: number;

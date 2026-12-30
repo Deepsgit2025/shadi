@@ -15,7 +15,8 @@ export async function POST(request: Request) {
     if (!title || !message) {
       return NextResponse.json({ error: "Title and message are required." }, { status: 400 });
     }
-    const info = getDb()
+    const db = await getDb();
+    const info = await db
       .prepare(
         `INSERT INTO announcements (wedding_id, title, message, author_name, priority, is_demo)
          VALUES (?, ?, ?, ?, ?, 0)`
@@ -42,6 +43,7 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "ID required." }, { status: 400 });
   const wid = session.weddingId || 1;
-  getDb().prepare("DELETE FROM announcements WHERE id = ? AND wedding_id = ?").run(id, wid);
+  const db = await getDb();
+  await db.prepare("DELETE FROM announcements WHERE id = ? AND wedding_id = ?").run(id, wid);
   return NextResponse.json({ ok: true });
 }

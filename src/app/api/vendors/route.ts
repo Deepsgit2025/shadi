@@ -13,8 +13,8 @@ export async function POST(request: Request) {
     const name = String(b.name ?? "").trim();
     if (!name) return NextResponse.json({ error: "Vendor name required." }, { status: 400 });
 
-    const db = getDb();
-    const info = db
+    const db = await getDb();
+    const info = await db
       .prepare(
         `INSERT INTO vendors (wedding_id, name, category, contact_person, phone, quoted_price, contract_amount, amount_paid, booking_date, contract_notes, status, assigned_event, notes, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
@@ -50,13 +50,13 @@ export async function PATCH(request: Request) {
     const b = await request.json();
     const id = Number(b.id);
     if (!id) return NextResponse.json({ error: "Vendor ID required." }, { status: 400 });
-    const db = getDb();
-    const existing = db
+    const db = await getDb();
+    const existing = (await db
       .prepare("SELECT * FROM vendors WHERE id = ? AND wedding_id = ?")
-      .get(id, wid) as Record<string, unknown> | undefined;
+      .get(id, wid)) as Record<string, unknown> | undefined;
     if (!existing) return NextResponse.json({ error: "Vendor not found." }, { status: 404 });
 
-    db.prepare(
+    await db.prepare(
       `UPDATE vendors SET name = ?, category = ?, contact_person = ?, phone = ?, quoted_price = ?, contract_amount = ?, amount_paid = ?, booking_date = ?, contract_notes = ?, status = ?, assigned_event = ?, notes = ? WHERE id = ? AND wedding_id = ?`
     ).run(
       b.name ?? existing.name,
@@ -89,6 +89,7 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "Vendor ID required." }, { status: 400 });
   const wid = session.weddingId || 1;
-  getDb().prepare("DELETE FROM vendors WHERE id = ? AND wedding_id = ?").run(id, wid);
+  const db = await getDb();
+  await db.prepare("DELETE FROM vendors WHERE id = ? AND wedding_id = ?").run(id, wid);
   return NextResponse.json({ ok: true });
 }

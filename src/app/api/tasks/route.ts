@@ -12,8 +12,8 @@ export async function POST(request: Request) {
     const b = await request.json();
     const title = String(b.title ?? "").trim();
     if (!title) return NextResponse.json({ error: "Task title required." }, { status: 400 });
-    const db = getDb();
-    const info = db
+    const db = await getDb();
+    const info = await db
       .prepare(
         `INSERT INTO tasks (wedding_id, title, event_title, assigned_to, due_date, priority, status, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, 0)`
@@ -45,13 +45,13 @@ export async function PATCH(request: Request) {
     const b = await request.json();
     const id = Number(b.id);
     if (!id) return NextResponse.json({ error: "Task ID required." }, { status: 400 });
-    const db = getDb();
-    const existing = db
+    const db = await getDb();
+    const existing = (await db
       .prepare("SELECT * FROM tasks WHERE id = ? AND wedding_id = ?")
-      .get(id, wid) as Record<string, unknown> | undefined;
+      .get(id, wid)) as Record<string, unknown> | undefined;
     if (!existing) return NextResponse.json({ error: "Task not found." }, { status: 404 });
 
-    db.prepare(
+    await db.prepare(
       `UPDATE tasks SET title = ?, event_title = ?, assigned_to = ?, due_date = ?, priority = ?, status = ? WHERE id = ? AND wedding_id = ?`
     ).run(
       b.title ?? existing.title,
@@ -78,6 +78,7 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "Task ID required." }, { status: 400 });
   const wid = session.weddingId || 1;
-  getDb().prepare("DELETE FROM tasks WHERE id = ? AND wedding_id = ?").run(id, wid);
+  const db = await getDb();
+  await db.prepare("DELETE FROM tasks WHERE id = ? AND wedding_id = ?").run(id, wid);
   return NextResponse.json({ ok: true });
 }

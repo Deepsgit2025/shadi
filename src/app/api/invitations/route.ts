@@ -22,7 +22,8 @@ export async function POST(request: Request) {
       .slice(0, 32);
     const shareSlug = `${slugBase || "invite"}-${crypto.randomBytes(3).toString("hex")}`;
 
-    const info = getDb()
+    const db = await getDb();
+    const info = await db
       .prepare(
         `INSERT INTO invitations (wedding_id, title, style, language, patrika_pdf_url, image_url, message_template, share_slug, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`
@@ -56,6 +57,7 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "Invitation ID required." }, { status: 400 });
   const wid = session.weddingId || 1;
-  getDb().prepare("DELETE FROM invitations WHERE id = ? AND wedding_id = ?").run(id, wid);
+  const db = await getDb();
+  await db.prepare("DELETE FROM invitations WHERE id = ? AND wedding_id = ?").run(id, wid);
   return NextResponse.json({ ok: true });
 }

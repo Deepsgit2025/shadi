@@ -12,12 +12,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Please enter your username." }, { status: 400 });
     }
 
-    const db = getDb();
-    const user = db
+    const db = await getDb();
+    const user = (await db
       .prepare(
         "SELECT id, username, security_question, security_answer_hash FROM users WHERE lower(username) = ?"
       )
-      .get(username) as
+      .get(username)) as
       | {
           id: number;
           username: string;
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       }
 
       const newHash = hashPassword(newPassword);
-      db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(newHash, user.id);
+      await db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(newHash, user.id);
 
       return NextResponse.json({
         ok: true,

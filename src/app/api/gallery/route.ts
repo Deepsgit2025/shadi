@@ -14,8 +14,8 @@ export async function POST(request: Request) {
     if (!title || !imageUrl) {
       return NextResponse.json({ error: "Photo title and image are required." }, { status: 400 });
     }
-    const db = getDb();
-    const info = db
+    const db = await getDb();
+    const info = await db
       .prepare(
         `INSERT INTO gallery (title, album, image_url, uploaded_by, caption, is_demo)
          VALUES (?, ?, ?, ?, ?, 0)`
@@ -41,6 +41,7 @@ export async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "Photo ID required." }, { status: 400 });
-  getDb().prepare("DELETE FROM gallery WHERE id = ?").run(id);
+  const db = await getDb();
+  await db.prepare("DELETE FROM gallery WHERE id = ?").run(id);
   return NextResponse.json({ ok: true });
 }

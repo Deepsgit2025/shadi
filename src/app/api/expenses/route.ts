@@ -10,13 +10,13 @@ export async function POST(request: Request) {
   const wid = session.weddingId || 1;
   try {
     const b = await request.json();
-    const db = getDb();
+    const db = await getDb();
 
     if (b.action === "update_category_budget") {
       const category = String(b.category ?? "").trim();
       const est = Math.max(0, Number(b.estimated_amount ?? 0));
       if (!category) return NextResponse.json({ error: "Category required." }, { status: 400 });
-      db.prepare(
+      await db.prepare(
         `INSERT INTO budget_categories (wedding_id, category, estimated_amount, is_demo)
          VALUES (?, ?, ?, 0)
          ON CONFLICT(wedding_id, category) DO UPDATE SET estimated_amount = excluded.estimated_amount`
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Expense title and valid amount are required." }, { status: 400 });
     }
 
-    const info = db
+    const info = await db
       .prepare(
         `INSERT INTO expenses (wedding_id, title, category, estimated_amount, amount, payment_status, payment_method, paid_by, expense_date, vendor_id, notes, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
@@ -64,7 +64,8 @@ export async function PATCH(request: Request) {
   const id = Number(b.id);
   if (!id) return NextResponse.json({ error: "Expense ID required." }, { status: 400 });
 
-  getDb()
+  const db = await getDb();
+  await db
     .prepare("UPDATE expenses SET payment_status = ? WHERE id = ? AND wedding_id = ?")
     .run(b.payment_status ?? "Paid", id, wid);
   return NextResponse.json({ ok: true });
@@ -79,6 +80,7 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "Expense ID required." }, { status: 400 });
   const wid = session.weddingId || 1;
-  getDb().prepare("DELETE FROM expenses WHERE id = ? AND wedding_id = ?").run(id, wid);
+  const db = await getDb();
+  await db.prepare("DELETE FROM expenses WHERE id = ? AND wedding_id = ?").run(id, wid);
   return NextResponse.json({ ok: true });
 }

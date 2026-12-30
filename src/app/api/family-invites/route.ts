@@ -8,15 +8,15 @@ export async function GET(request: Request) {
   const code = String(searchParams.get("code") ?? "").trim().toUpperCase();
   if (!code) return NextResponse.json({ error: "Invite code required." }, { status: 400 });
 
-  const db = getDb();
-  const invite = db
+  const db = await getDb();
+  const invite = (await db
     .prepare(
       `SELECT fi.code, fi.role, fi.relation, fi.used_by, wp.wedding_name, wp.bride_name, wp.groom_name
        FROM family_invites fi
        JOIN wedding_profile wp ON wp.id = fi.wedding_id
        WHERE fi.code = ?`
     )
-    .get(code) as
+    .get(code)) as
     | {
         code: string;
         role: string;
@@ -47,7 +47,8 @@ export async function POST(request: Request) {
     : "Family Member";
   const relation = String(b.relation ?? "").trim();
 
-  const info = getDb()
+  const db = await getDb();
+  const info = await db
     .prepare(
       "INSERT INTO family_invites (wedding_id, code, role, relation, created_by) VALUES (?, ?, ?, ?, ?)"
     )
@@ -72,10 +73,10 @@ export async function PUT(request: Request) {
       );
     }
 
-    const db = getDb();
-    const invite = db
+    const db = await getDb();
+    const invite = (await db
       .prepare("SELECT * FROM family_invites WHERE code = ? AND used_by = ''")
-      .get(code) as
+      .get(code)) as
       | { id: number; wedding_id: number; role: string; relation: string }
       | undefined;
 
@@ -83,12 +84,12 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Invalid or already used invite code." }, { status: 404 });
     }
 
-    const exists = db.prepare("SELECT id FROM users WHERE lower(username) = ?").get(username);
+    const exists = await db.prepare("SELECT id FROM users WHERE lower(username) = ?").get(username);
     if (exists) {
       return NextResponse.json({ error: "That username is already taken." }, { status: 409 });
     }
 
-    const info = db
+    const info = await db
       .prepare(
         `INSERT INTO users (wedding_id, username, password_hash, full_name, role, phone, relation, security_question, security_answer_hash, simple_mode_default, preferred_lang, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, 'What is the wedding city?', ?, ?, 'en', 0)`
@@ -101,11 +102,11 @@ export async function PUT(request: Request) {
         invite.role,
         phone,
         invite.relation,
-        hashPassword("udaipur"),
+        hashPassword("mehta"),
         b.simple_mode_default ? 1 : 0
       );
 
-    db.prepare("UPDATE family_invites SET used_by = ? WHERE id = ?").run(fullName, invite.id);
+    await db.prepare("UPDATE family_invites SET used_by = ? WHERE id = ?").run(fullName, invite.id);
 
     const isHttps =
       request.headers.get("x-forwarded-proto") === "https" || request.url.startsWith("https://");

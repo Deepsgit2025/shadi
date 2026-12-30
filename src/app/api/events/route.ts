@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   const wid = session.weddingId || 1;
   try {
     const b = await request.json();
-    const db = getDb();
+    const db = await getDb();
 
     if (b.action === "apply_preset") {
       const presetKey = String(b.preset ?? "");
@@ -20,14 +20,14 @@ export async function POST(request: Request) {
       if (!preset) {
         return NextResponse.json({ error: "Invalid tradition preset." }, { status: 400 });
       }
-      const allEvents = db
+      const allEvents = (await db
         .prepare("SELECT id, template_key FROM events WHERE wedding_id = ?")
-        .all(wid) as { id: number; template_key: string }[];
+        .all(wid)) as { id: number; template_key: string }[];
       const updateStmt = db.prepare("UPDATE events SET is_enabled = ? WHERE id = ? AND wedding_id = ?");
       for (const ev of allEvents) {
-        updateStmt.run(preset.keys.includes(ev.template_key) ? 1 : 0, ev.id, wid);
+        await updateStmt.run(preset.keys.includes(ev.template_key) ? 1 : 0, ev.id, wid);
       }
-      db.prepare("UPDATE wedding_profile SET tradition_style = ? WHERE id = ?").run(presetKey, wid);
+      await db.prepare("UPDATE wedding_profile SET tradition_style = ? WHERE id = ?").run(presetKey, wid);
       return NextResponse.json({ ok: true });
     }
 
@@ -37,14 +37,14 @@ export async function POST(request: Request) {
       if (!eventId || !guestId) {
         return NextResponse.json({ error: "Event and guest required." }, { status: 400 });
       }
-      const exists = db
+      const exists = (await db
         .prepare("SELECT id FROM event_guests WHERE event_id = ? AND guest_id = ? AND wedding_id = ?")
-        .get(eventId, guestId, wid) as { id: number } | undefined;
+        .get(eventId, guestId, wid)) as { id: number } | undefined;
       if (exists) {
-        db.prepare("DELETE FROM event_guests WHERE id = ?").run(exists.id);
+        await db.prepare("DELETE FROM event_guests WHERE id = ?").run(exists.id);
         return NextResponse.json({ invited: false });
       } else {
-        db.prepare("INSERT INTO event_guests (wedding_id, event_id, guest_id) VALUES (?, ?, ?)").run(
+        await db.prepare("INSERT INTO event_guests (wedding_id, event_id, guest_id) VALUES (?, ?, ?)").run(
           wid,
           eventId,
           guestId
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Event title and date are required." }, { status: 400 });
     }
 
-    const info = db
+    const info = await db
       .prepare(
         `INSERT INTO events (wedding_id, template_key, title, hindi_title, event_date, start_time, end_time, venue, dress_code, coordinator_name, assigned_family, vendor_requirements, required_guests_group, description, is_enabled, sort_order, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 0)`
@@ -100,13 +100,13 @@ export async function PATCH(request: Request) {
     const id = Number(b.id);
     if (!id) return NextResponse.json({ error: "Event ID required." }, { status: 400 });
 
-    const db = getDb();
-    const existing = db
+    const db = await getDb();
+    const existing = (await db
       .prepare("SELECT * FROM events WHERE id = ? AND wedding_id = ?")
-      .get(id, wid) as Record<string, unknown> | undefined;
+      .get(id, wid)) as Record<string, unknown> | undefined;
     if (!existing) return NextResponse.json({ error: "Event not found." }, { status: 404 });
 
-    db.prepare(
+    await db.prepare(
       `UPDATE events SET title = ?, hindi_title = ?, event_date = ?, start_time = ?, end_time = ?, venue = ?, dress_code = ?, coordinator_name = ?, assigned_family = ?, vendor_requirements = ?, required_guests_group = ?, description = ?, is_enabled = ? WHERE id = ? AND wedding_id = ?`
     ).run(
       b.title ?? existing.title,
@@ -144,6 +144,7 @@ export async function DELETE(request: Request) {
   if (!id) return NextResponse.json({ error: "Event ID required." }, { status: 400 });
 
   const wid = session.weddingId || 1;
-  getDb().prepare("DELETE FROM events WHERE id = ? AND wedding_id = ?").run(id, wid);
+  const db = await getDb();
+  await db.prepare("DELETE FROM events WHERE id = ? AND wedding_id = ?").run(id, wid);
   return NextResponse.json({ ok: true });
 }

@@ -9,21 +9,21 @@ export async function GET(
   const { searchParams } = new URL(request.url);
   const guestToken = String(searchParams.get("guest") ?? "").trim();
 
-  const db = getDb();
-  const invitation = db
+  const db = await getDb();
+  const invitation = (await db
     .prepare("SELECT * FROM invitations WHERE share_slug = ?")
-    .get(slug) as { wedding_id: number } | undefined;
+    .get(slug)) as { wedding_id: number } | undefined;
 
   if (!invitation) {
     return NextResponse.json({ error: "Invitation not found." }, { status: 404 });
   }
 
-  const profile = db
+  const profile = await db
     .prepare(
       "SELECT wedding_name, bride_name, groom_name, wedding_date, wedding_location, city FROM wedding_profile WHERE id = ?"
     )
     .get(invitation.wedding_id);
-  const events = db
+  const events = await db
     .prepare(
       "SELECT id, title, hindi_title, event_date, start_time, end_time, venue, dress_code FROM events WHERE wedding_id = ? AND is_enabled = 1 ORDER BY sort_order ASC, event_date ASC"
     )
@@ -34,11 +34,11 @@ export async function GET(
   let assignedTransports: unknown[] = [];
 
   if (guestToken) {
-    const guest = db
+    const guest = (await db
       .prepare(
         "SELECT id, full_name, phone, rsvp_status, guest_count, meal_preference, arrival_date, departure_date, allergies, room_id FROM guests WHERE wedding_id = ? AND rsvp_token = ?"
       )
-      .get(invitation.wedding_id, guestToken) as
+      .get(invitation.wedding_id, guestToken)) as
       | { id: number; full_name: string; room_id: number | null }
       | undefined;
 
@@ -46,13 +46,13 @@ export async function GET(
       guestDetails = guest as Record<string, unknown>;
       if (guest.room_id) {
         assignedRoom =
-          (db
+          ((await db
             .prepare(
               "SELECT hotel_name, room_number, room_type, floor, check_in_date, check_out_date FROM rooms WHERE id = ?"
             )
-            .get(guest.room_id) as Record<string, unknown> | undefined) || null;
+            .get(guest.room_id)) as Record<string, unknown> | undefined) || null;
       }
-      assignedTransports = db
+      assignedTransports = await db
         .prepare(
           "SELECT trip_type, vehicle_name, vehicle_number, driver_name, driver_phone, pickup_location, pickup_time, status FROM transports WHERE wedding_id = ? AND (assigned_guests LIKE ? OR assigned_guests LIKE '%All%')"
         )
@@ -75,10 +75,10 @@ export async function POST(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const db = getDb();
-  const invitation = db
+  const db = await getDb();
+  const invitation = (await db
     .prepare("SELECT wedding_id FROM invitations WHERE share_slug = ?")
-    .get(slug) as { wedding_id: number } | undefined;
+    .get(slug)) as { wedding_id: number } | undefined;
 
   if (!invitation) {
     return NextResponse.json({ error: "Invitation not found." }, { status: 404 });
@@ -103,17 +103,17 @@ export async function POST(
     }
 
     const existing = guestToken
-      ? (db
+      ? ((await db
           .prepare("SELECT id FROM guests WHERE wedding_id = ? AND rsvp_token = ?")
-          .get(invitation.wedding_id, guestToken) as { id: number } | undefined)
-      : (db
+          .get(invitation.wedding_id, guestToken)) as { id: number } | undefined)
+      : ((await db
           .prepare(
             "SELECT id FROM guests WHERE wedding_id = ? AND (lower(full_name) = lower(?) OR (? != '' AND phone = ?))"
           )
-          .get(invitation.wedding_id, fullName, phone, phone) as { id: number } | undefined);
+          .get(invitation.wedding_id, fullName, phone, phone)) as { id: number } | undefined);
 
     if (existing) {
-      db.prepare(
+      await db.prepare(
         `UPDATE guests SET rsvp_status = ?, guest_count = ?, meal_preference = ?, arrival_date = ?, departure_date = ?, allergies = ?, invitation_status = 'Confirmed' WHERE id = ?`
       ).run(
         rsvpStatus,
@@ -126,7 +126,7 @@ export async function POST(
       );
     } else {
       const token = `g-${invitation.wedding_id}-${Date.now().toString(36)}`;
-      db.prepare(
+      await db.prepare(
         `INSERT INTO guests (wedding_id, full_name, side, category, phone, rsvp_status, guest_count, meal_preference, arrival_date, departure_date, allergies, rsvp_token, invitation_status, notes, is_demo)
          VALUES (?, ?, 'Both', 'Family', ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', 'RSVP submitted via digital invitation link', 0)`
       ).run(

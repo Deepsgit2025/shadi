@@ -10,23 +10,23 @@ export async function GET() {
   }
 
   const wid = session.weddingId || 1;
-  const db = getDb();
-  const profile = db.prepare("SELECT * FROM wedding_profile WHERE id = ?").get(wid);
-  const events = db
+  const db = await getDb();
+  const profile = await db.prepare("SELECT * FROM wedding_profile WHERE id = ?").get(wid);
+  const events = await db
     .prepare(
       "SELECT * FROM events WHERE wedding_id = ? ORDER BY sort_order ASC, event_date ASC, start_time ASC"
     )
     .all(wid);
-  const eventGuests = db
+  const eventGuests = await db
     .prepare("SELECT id, event_id, guest_id FROM event_guests WHERE wedding_id = ?")
     .all(wid);
-  const gallery = db
+  const gallery = await db
     .prepare("SELECT * FROM gallery WHERE wedding_id = ? ORDER BY id DESC")
     .all(wid);
-  const invitations = db
+  const invitations = await db
     .prepare("SELECT * FROM invitations WHERE wedding_id = ? ORDER BY id DESC")
     .all(wid);
-  const announcements = db
+  const announcements = await db
     .prepare("SELECT * FROM announcements WHERE wedding_id = ? ORDER BY id DESC")
     .all(wid);
 
@@ -37,7 +37,7 @@ export async function GET() {
   const guests =
     isGuest || isVendor
       ? []
-      : db
+      : await db
           .prepare(
             `SELECT g.*, r.hotel_name, r.room_number
              FROM guests g
@@ -50,7 +50,7 @@ export async function GET() {
   const rooms =
     isGuest || isVendor
       ? []
-      : db
+      : await db
           .prepare(
             "SELECT * FROM rooms WHERE wedding_id = ? ORDER BY hotel_name ASC, room_number ASC"
           )
@@ -59,15 +59,15 @@ export async function GET() {
   const vendors = isGuest
     ? []
     : showFinances
-    ? db.prepare("SELECT * FROM vendors WHERE wedding_id = ? ORDER BY id DESC").all(wid)
-    : db
+    ? await db.prepare("SELECT * FROM vendors WHERE wedding_id = ? ORDER BY id DESC").all(wid)
+    : await db
         .prepare(
           "SELECT id, wedding_id, name, category, contact_person, phone, 0 as quoted_price, 0 as contract_amount, 0 as amount_paid, booking_date, '' as contract_notes, status, assigned_event, notes, is_demo FROM vendors WHERE wedding_id = ? ORDER BY id DESC"
         )
         .all(wid);
 
   const expenses = showFinances
-    ? db
+    ? await db
         .prepare(
           "SELECT * FROM expenses WHERE wedding_id = ? ORDER BY expense_date DESC, id DESC"
         )
@@ -75,14 +75,14 @@ export async function GET() {
     : [];
 
   const budgetCategories = showFinances
-    ? db
+    ? await db
         .prepare("SELECT * FROM budget_categories WHERE wedding_id = ? ORDER BY id ASC")
         .all(wid)
     : [];
 
   const tasks = isGuest
     ? []
-    : db
+    : await db
         .prepare(
           "SELECT * FROM tasks WHERE wedding_id = ? ORDER BY CASE status WHEN 'Overdue' THEN 0 WHEN 'Pending' THEN 1 WHEN 'In Progress' THEN 2 ELSE 3 END, due_date ASC"
         )
@@ -90,35 +90,35 @@ export async function GET() {
 
   const family = isGuest
     ? []
-    : db
+    : await db
         .prepare(
           "SELECT id, wedding_id, username, full_name, role, phone, side, relation, simple_mode_default, preferred_lang, is_demo FROM users WHERE wedding_id = ? ORDER BY id ASC"
         )
         .all(wid);
 
   const familyInvites = canManageOperations(session.role)
-    ? db
+    ? await db
         .prepare("SELECT * FROM family_invites WHERE wedding_id = ? ORDER BY id DESC")
         .all(wid)
     : [];
 
   const transports = isGuest
     ? []
-    : db
+    : await db
         .prepare("SELECT * FROM transports WHERE wedding_id = ? ORDER BY pickup_time ASC, id DESC")
         .all(wid);
 
   const cateringMenus = isGuest
     ? []
-    : db
+    : await db
         .prepare("SELECT * FROM catering_menus WHERE wedding_id = ? ORDER BY id ASC")
         .all(wid);
 
   const documents = isGuest
     ? []
     : showFinances
-    ? db.prepare("SELECT * FROM documents WHERE wedding_id = ? ORDER BY id DESC").all(wid)
-    : db
+    ? await db.prepare("SELECT * FROM documents WHERE wedding_id = ? ORDER BY id DESC").all(wid)
+    : await db
         .prepare(
           "SELECT * FROM documents WHERE wedding_id = ? AND is_private = 0 ORDER BY id DESC"
         )
@@ -128,7 +128,7 @@ export async function GET() {
     process.env.WHATSAPP_CLOUD_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID
   );
 
-  const demoCounts = db
+  const demoCounts = await db
     .prepare(
       `SELECT
         (SELECT COUNT(*) FROM guests WHERE is_demo = 1 AND wedding_id = ?) +
@@ -148,7 +148,7 @@ export async function GET() {
     )
     .get(wid, wid, wid, wid, wid, wid, wid, wid, wid, wid, wid, wid, wid, wid);
 
-  const guestSummary = db
+  const guestSummary = await db
     .prepare(
       `SELECT
         COALESCE(SUM(guest_count), 0) AS total_headcount,
@@ -158,7 +158,7 @@ export async function GET() {
     )
     .get(wid);
 
-  const roomSummary = db
+  const roomSummary = await db
     .prepare(
       `SELECT
         COUNT(*) AS total_rooms,

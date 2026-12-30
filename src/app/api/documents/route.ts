@@ -30,7 +30,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Only Owner or Admin can upload private financial documents." }, { status: 403 });
     }
 
-    const info = getDb()
+    const db = await getDb();
+    const info = await db
       .prepare(
         `INSERT INTO documents (wedding_id, title, doc_category, file_url, file_type, uploaded_by, is_private, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, 0)`
@@ -59,6 +60,7 @@ export async function DELETE(request: Request) {
   const id = Number(searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "ID required." }, { status: 400 });
   const wid = session.weddingId || 1;
-  getDb().prepare("DELETE FROM documents WHERE id = ? AND wedding_id = ?").run(id, wid);
+  const db = await getDb();
+  await db.prepare("DELETE FROM documents WHERE id = ? AND wedding_id = ?").run(id, wid);
   return NextResponse.json({ ok: true });
 }

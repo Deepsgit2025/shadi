@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const wid = session.weddingId || 1;
   try {
     const b = await request.json();
-    const db = getDb();
+    const db = await getDb();
 
     // Batch import (Excel/CSV or multiple family members)
     if (b.action === "batch_import" && Array.isArray(b.guests)) {
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
         if (!name) continue;
 
         // Duplicate detection by exact name or phone
-        const dup = db
+        const dup = await db
           .prepare(
             "SELECT id FROM guests WHERE wedding_id = ? AND (lower(full_name) = lower(?) OR (? != '' AND phone = ?))"
           )
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
           continue;
         }
 
-        insertStmt.run(
+        await insertStmt.run(
           wid,
           name,
           String(item.family_group ?? "").trim(),
@@ -67,11 +67,11 @@ export async function POST(request: Request) {
     }
 
     if (!b.force) {
-      const dup = db
+      const dup = (await db
         .prepare(
           "SELECT id, full_name FROM guests WHERE wedding_id = ? AND (lower(full_name) = lower(?) OR (? != '' AND phone = ?))"
         )
-        .get(wid, fullName, phone, phone) as { id: number; full_name: string } | undefined;
+        .get(wid, fullName, phone, phone)) as { id: number; full_name: string } | undefined;
       if (dup) {
         return NextResponse.json(
           {
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
 
     const roomId = b.room_id ? Number(b.room_id) : null;
     const rsvpToken = `g-${wid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-    const info = db
+    const info = await db
       .prepare(
         `INSERT INTO guests (wedding_id, full_name, family_group, side, category, phone, city, rsvp_status, guest_count, meal_preference, arrival_date, departure_date, attended, elder_care_needed, wheelchair_access, room_needed, room_id, invitation_status, special_requirements, allergies, rsvp_token, notes, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
@@ -116,7 +116,7 @@ export async function POST(request: Request) {
       );
 
     if (roomId) {
-      db.prepare("UPDATE rooms SET status = 'Occupied' WHERE id = ? AND wedding_id = ?").run(
+      await db.prepare("UPDATE rooms SET status = 'Occupied' WHERE id = ? AND wedding_id = ?").run(
         roomId,
         wid
       );
@@ -145,10 +145,10 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Guest ID required." }, { status: 400 });
     }
 
-    const db = getDb();
-    const existing = db
+    const db = await getDb();
+    const existing = (await db
       .prepare("SELECT * FROM guests WHERE id = ? AND wedding_id = ?")
-      .get(id, wid) as Record<string, unknown> | undefined;
+      .get(id, wid)) as Record<string, unknown> | undefined;
     if (!existing) {
       return NextResponse.json({ error: "Guest not found." }, { status: 404 });
     }
@@ -160,7 +160,7 @@ export async function PATCH(request: Request) {
           : null
         : (existing.room_id as number | null);
 
-    db.prepare(
+    await db.prepare(
       `UPDATE guests SET
         full_name = ?, family_group = ?, side = ?, category = ?, phone = ?, city = ?,
         rsvp_status = ?, guest_count = ?, meal_preference = ?, arrival_date = ?, departure_date = ?,
@@ -194,7 +194,7 @@ export async function PATCH(request: Request) {
     );
 
     if (roomId) {
-      db.prepare("UPDATE rooms SET status = 'Occupied' WHERE id = ? AND wedding_id = ?").run(
+      await db.prepare("UPDATE rooms SET status = 'Occupied' WHERE id = ? AND wedding_id = ?").run(
         roomId,
         wid
       );
@@ -219,6 +219,7 @@ export async function DELETE(request: Request) {
   }
 
   const wid = session.weddingId || 1;
-  getDb().prepare("DELETE FROM guests WHERE id = ? AND wedding_id = ?").run(id, wid);
+  const db = await getDb();
+  await db.prepare("DELETE FROM guests WHERE id = ? AND wedding_id = ?").run(id, wid);
   return NextResponse.json({ ok: true });
 }
