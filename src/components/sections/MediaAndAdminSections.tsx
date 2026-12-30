@@ -554,6 +554,21 @@ export function SettingsSection({
         </p>
       </div>
 
+      {/* Cross-Device Database Sync Status */}
+      <div className="bg-[#111111] border border-[#262626] rounded-2xl p-6 space-y-2">
+        <h3 className="font-serif text-xl text-white">Cloud Database Sync</h3>
+        <p className="text-sm text-[#A1A1A1]">
+          Storage Mode:{" "}
+          <strong className="text-white">
+            {data.dbMode === "d1"
+              ? "Cloudflare D1 (Synced across all phones & devices)"
+              : data.dbMode === "sqlite"
+              ? "Local SQLite (Single server)"
+              : "Temporary Memory (Bind Cloudflare D1 as 'DB' for cross-phone sync)"}
+          </strong>
+        </p>
+      </div>
+
       {/* Accessibility & Language */}
       <div className="bg-[#111111] border border-[#262626] rounded-2xl p-6 space-y-4">
         <h3 className="font-serif text-xl text-white">Senior-Friendly Preferences</h3>

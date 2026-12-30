@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { canManageOperations, getCurrentSession } from "@/lib/auth";
 import { canViewFinances } from "@/lib/roles";
-import { getDb } from "@/lib/db";
+import { getDb, getDbMode } from "@/lib/db";
 
 export async function GET() {
   const session = await getCurrentSession();
@@ -187,6 +187,7 @@ export async function GET() {
     cateringMenus,
     documents,
     whatsappConfigured,
+    dbMode: getDbMode(),
     demoCounts,
     summary: {
       guestSummary,

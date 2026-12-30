@@ -297,6 +297,7 @@ export interface WorkspaceData {
   cateringMenus: CateringMenuItem[];
   documents: DocumentItem[];
   whatsappConfigured: boolean;
+  dbMode?: "d1" | "sqlite" | "memory";
   demoCounts: {
     demo_records: number;
     live_records: number;

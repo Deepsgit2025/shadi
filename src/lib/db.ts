@@ -39,11 +39,27 @@ function getCloudflareD1(): D1Database | null {
     const cfCtx = g[Symbol.for("__cloudflare-context__")] as
       | { env?: { DB?: D1Database } }
       | undefined;
-    if (cfCtx?.env?.DB) return cfCtx.env.DB;
+    if (cfCtx?.env?.DB && typeof cfCtx.env.DB.prepare === "function") {
+      return cfCtx.env.DB;
+    }
+    const envDb = (process.env as unknown as { DB?: D1Database }).DB;
+    if (envDb && typeof envDb.prepare === "function") {
+      return envDb;
+    }
+    const gDb = g.DB as D1Database | undefined;
+    if (gDb && typeof gDb.prepare === "function") {
+      return gDb;
+    }
   } catch {
     // Ignore when not in Cloudflare context
   }
   return null;
+}
+
+export function getDbMode(): "d1" | "sqlite" | "memory" {
+  if (getCloudflareD1()) return "d1";
+  if (localSyncDb && !(localSyncDb instanceof MemoryDatabase)) return "sqlite";
+  return "memory";
 }
 
 function wrapD1(d1: D1Database): AsyncDb {
