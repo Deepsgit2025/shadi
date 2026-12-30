@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.*
+
+# Next.js / OpenNext / Cloudflare build outputs
+.next/
+out/
+.open-next/
+.wrangler/
+.dev.vars
+
+# Local SQLite database & secrets
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Environment files
+.env
+.env*.local
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
