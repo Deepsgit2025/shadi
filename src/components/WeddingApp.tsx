@@ -594,10 +594,10 @@ export default function WeddingApp() {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation (padded away from bottom-right host badges) */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#111111] border-t border-[#262626] px-1.5 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] flex items-center justify-around no-print"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#111111] border-t border-[#262626] pl-1.5 pr-12 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] flex items-center justify-around no-print"
       >
         {mobileBottomNav.map((item) => {
           const Icon = item.icon;
@@ -748,11 +748,11 @@ export default function WeddingApp() {
         />
       )}
 
-      {/* Clear Confirmation Toast */}
+      {/* Clear Confirmation Toast (positioned at top on mobile to avoid bottom badge overlap) */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 bg-white text-[#080808] px-5 py-3.5 rounded-xl shadow-2xl font-semibold text-sm sm:text-base border border-[#E5E5E5]"
+          className="fixed top-16 lg:top-auto lg:bottom-6 right-3 sm:right-6 z-50 bg-white text-[#080808] px-5 py-3 rounded-xl shadow-2xl font-semibold text-sm sm:text-base border border-[#E5E5E5]"
         >
           {toast}
         </div>

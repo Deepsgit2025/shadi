@@ -5,6 +5,8 @@ import {
   ArrowRightLeft,
   BedDouble,
   Check,
+  ChevronDown,
+  ChevronUp,
   Download,
   Edit3,
   MessageCircle,
@@ -36,6 +38,7 @@ export function GuestsSection({
   const [search, setSearch] = useState("");
   const [sideFilter, setSideFilter] = useState("All");
   const [rsvpFilter, setRsvpFilter] = useState("All");
+  const [expandedGuestId, setExpandedGuestId] = useState<number | null>(null);
   const [editingGuest, setEditingGuest] = useState<Guest | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [familyOpen, setFamilyOpen] = useState(false);
@@ -249,141 +252,171 @@ export function GuestsSection({
         </select>
       </div>
 
-      {/* Responsive Guest Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filtered.map((guest) => {
-          const cleanPhone = guest.phone.replace(/[^0-9+]/g, "");
-          return (
-            <div
-              key={guest.id}
-              className="bg-[#111111] border border-[#262626] rounded-2xl p-5 flex flex-col justify-between gap-4"
+      {/* Compact 1-Line Expandable Guest Rows (Phone-First) */}
+      {filtered.length === 0 ? (
+        <div className="bg-[#111111] border border-[#262626] rounded-2xl p-8 text-center space-y-3">
+          <p className="text-[#A1A1A1]">No guests added yet.</p>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={onAddGuest}
+              className="min-h-[48px] px-5 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-2 cursor-pointer"
             >
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3
-                      className={`font-serif text-white ${
-                        simpleMode ? "text-xl" : "text-lg"
+              <Plus className="w-5 h-5" />
+              <span>Add First Guest</span>
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {filtered.map((guest) => {
+            const cleanPhone = guest.phone.replace(/[^0-9+]/g, "");
+            const isExpanded = expandedGuestId === guest.id;
+            return (
+              <div
+                key={guest.id}
+                className="bg-[#111111] border border-[#262626] rounded-xl overflow-hidden"
+              >
+                {/* Single-line compact row */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedGuestId(isExpanded ? null : guest.id)
+                  }
+                  className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#171717] transition-colors cursor-pointer"
+                >
+                  <span className="font-medium text-base text-white truncate flex-1 min-w-0">
+                    {guest.full_name}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
+                        guest.rsvp_status === "Confirmed"
+                          ? "bg-white text-[#080808] border-white"
+                          : "bg-[#171717] text-[#A1A1A1] border-[#2E2E2E]"
                       }`}
                     >
-                      {guest.full_name}
-                    </h3>
+                      {guest.guest_count} • {guest.rsvp_status}
+                    </span>
+                    {isExpanded ? (
+                      <ChevronUp className="w-4 h-4 text-[#A1A1A1]" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-[#A1A1A1]" />
+                    )}
+                  </div>
+                </button>
+
+                {/* Expanded details on tap */}
+                {isExpanded && (
+                  <div className="px-4 pb-4 pt-2 border-t border-[#262626] space-y-3 bg-[#141414]">
                     <p className="text-sm text-[#A1A1A1]">
                       {guest.side} Side • {guest.category} • {guest.guest_count} Guests
                       {guest.city ? ` • ${guest.city}` : ""}
                     </p>
+
+                    <div className="flex flex-wrap gap-2">
+                      <span className="text-xs px-2.5 py-1 rounded-lg bg-[#171717] border border-[#262626] text-[#A1A1A1]">
+                        Meal: {guest.meal_preference}
+                      </span>
+                      {guest.arrival_date && (
+                        <span className="text-xs px-2.5 py-1 rounded-lg bg-[#171717] border border-[#262626] text-[#A1A1A1]">
+                          {guest.arrival_date} → {guest.departure_date || "?"}
+                        </span>
+                      )}
+                      {guest.elder_care_needed === 1 && (
+                        <span className="text-xs px-2.5 py-1 rounded-lg bg-[#171717] border border-white/40 text-white">
+                          Elder Care
+                        </span>
+                      )}
+                      {guest.room_number && (
+                        <span className="text-xs px-2.5 py-1 rounded-lg bg-[#171717] border border-[#262626] text-white">
+                          {guest.hotel_name} #{guest.room_number}
+                        </span>
+                      )}
+                    </div>
+
+                    {(guest.special_requirements || guest.notes) && (
+                      <p className="text-sm text-[#A1A1A1]">
+                        {guest.special_requirements || guest.notes}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#262626]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {cleanPhone && (
+                          <>
+                            <a
+                              href={`tel:${cleanPhone}`}
+                              className="min-h-[42px] px-3 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-sm text-white inline-flex items-center gap-1.5"
+                            >
+                              <Phone className="w-4 h-4" />
+                              <span>Call</span>
+                            </a>
+                            <a
+                              href={`https://wa.me/${cleanPhone.replace("+", "")}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="min-h-[42px] px-3 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-sm text-white inline-flex items-center gap-1.5"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                              <span>WhatsApp</span>
+                            </a>
+                          </>
+                        )}
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateGuestField(
+                                guest,
+                                { attended: guest.attended ? 0 : 1 },
+                                guest.attended
+                                  ? `${guest.full_name} unmarked`
+                                  : `${guest.full_name} checked in`
+                              )
+                            }
+                            className={`min-h-[42px] px-3 rounded-xl text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                              guest.attended
+                                ? "bg-white text-[#080808]"
+                                : "bg-[#171717] text-white border border-[#2E2E2E]"
+                            }`}
+                          >
+                            <Check className="w-4 h-4" />
+                            <span>{guest.attended ? "Checked In" : "Check In"}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingGuest(guest)}
+                            className="min-h-[42px] px-3 text-sm text-[#A1A1A1] hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                            <span>Edit</span>
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => deleteGuest(guest)}
+                            className="min-h-[42px] px-3 text-sm text-[#A1A1A1] hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                            aria-label="Remove guest"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-medium border shrink-0 ${
-                      guest.rsvp_status === "Confirmed"
-                        ? "bg-white text-[#080808] border-white"
-                        : "bg-[#171717] text-[#A1A1A1] border-[#2E2E2E]"
-                    }`}
-                  >
-                    {guest.rsvp_status}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <span className="text-xs px-2.5 py-1 rounded-lg bg-[#171717] border border-[#262626] text-[#A1A1A1]">
-                    Meal: {guest.meal_preference}
-                  </span>
-                  {guest.arrival_date && (
-                    <span className="text-xs px-2.5 py-1 rounded-lg bg-[#171717] border border-[#262626] text-[#A1A1A1]">
-                      {guest.arrival_date} → {guest.departure_date || "?"}
-                    </span>
-                  )}
-                  {guest.elder_care_needed === 1 && (
-                    <span className="text-xs px-2.5 py-1 rounded-lg bg-[#171717] border border-white/40 text-white">
-                      Elder Care
-                    </span>
-                  )}
-                  {guest.room_number && (
-                    <span className="text-xs px-2.5 py-1 rounded-lg bg-[#171717] border border-[#262626] text-white">
-                      {guest.hotel_name} #{guest.room_number}
-                    </span>
-                  )}
-                </div>
-
-                {(guest.special_requirements || guest.notes) && (
-                  <p className="text-sm text-[#A1A1A1] pt-1">
-                    {guest.special_requirements || guest.notes}
-                  </p>
                 )}
               </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#262626]">
-                <div className="flex flex-wrap items-center gap-2">
-                  {cleanPhone && (
-                    <>
-                      <a
-                        href={`tel:${cleanPhone}`}
-                        className="min-h-[42px] px-3 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-sm text-white inline-flex items-center gap-1.5"
-                      >
-                        <Phone className="w-4 h-4" />
-                        <span>Call</span>
-                      </a>
-                      <a
-                        href={`https://wa.me/${cleanPhone.replace("+", "")}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="min-h-[42px] px-3 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-sm text-white inline-flex items-center gap-1.5"
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                        <span>WhatsApp</span>
-                      </a>
-                    </>
-                  )}
-                  {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateGuestField(
-                          guest,
-                          { attended: guest.attended ? 0 : 1 },
-                          guest.attended
-                            ? `${guest.full_name} unmarked`
-                            : `${guest.full_name} checked in`
-                        )
-                      }
-                      className={`min-h-[42px] px-3 rounded-xl text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-                        guest.attended
-                          ? "bg-white text-[#080808]"
-                          : "bg-[#171717] text-white border border-[#2E2E2E]"
-                      }`}
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>{guest.attended ? "Checked In" : "Check In"}</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1">
-                  {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() => setEditingGuest(guest)}
-                      className="min-h-[42px] px-3 text-sm text-[#A1A1A1] hover:text-white inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Edit3 className="w-4 h-4" />
-                    </button>
-                  )}
-                  {canDelete && (
-                    <button
-                      type="button"
-                      onClick={() => deleteGuest(guest)}
-                      className="min-h-[42px] px-3 text-sm text-[#A1A1A1] hover:text-white inline-flex items-center gap-1 cursor-pointer"
-                      aria-label="Remove guest"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Edit Guest Modal */}
       {editingGuest && (
