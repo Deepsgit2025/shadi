@@ -60,8 +60,6 @@ export function GuestsSection({
     return matchesSearch && matchesSide && matchesRsvp;
   });
 
-  const attendedCount = data.guests.filter((g) => g.attended === 1).length;
-
   async function updateGuestField(guest: Guest, patch: Partial<Guest>, msg: string) {
     const res = await fetch("/api/guests", {
       method: "PATCH",
@@ -173,79 +171,81 @@ export function GuestsSection({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="font-serif text-2xl sm:text-3xl text-white">Guest List</h2>
-          <p className="text-sm sm:text-base text-[#A1A1A1]">
-            {data.summary.guestSummary.total_headcount} total guests •{" "}
-            {attendedCount} checked-in
-          </p>
+    <div className="space-y-3">
+      {/* Compact Single-Line Header + Add Guest */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <h2 className="font-serif text-xl sm:text-2xl text-white truncate">Guests</h2>
+          <span className="text-xs sm:text-sm text-[#A1A1A1] shrink-0">
+            ({data.summary.guestSummary.total_headcount})
+          </span>
         </div>
         {canEdit && (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={onAddGuest}
-              className="min-h-[48px] px-4 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-2 cursor-pointer"
-            >
-              <Plus className="w-5 h-5" />
-              <span>Add Guest</span>
-            </button>
+          <div className="flex items-center gap-1.5 shrink-0">
             {!simpleMode && (
               <>
                 <button
                   type="button"
                   onClick={() => setFamilyOpen(true)}
-                  className="min-h-[48px] px-4 bg-[#171717] text-white border border-[#2E2E2E] rounded-xl hover:bg-[#222222] inline-flex items-center gap-2 cursor-pointer"
+                  className="min-h-[40px] px-2.5 bg-[#171717] text-white border border-[#2E2E2E] rounded-xl hover:bg-[#222222] inline-flex items-center gap-1 text-xs cursor-pointer"
+                  title="Add Family Group"
                 >
                   <Users className="w-4 h-4" />
-                  <span>Add Family Group</span>
+                  <span className="hidden sm:inline">Family</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setImportOpen(true)}
-                  className="min-h-[48px] px-4 bg-[#171717] text-white border border-[#2E2E2E] rounded-xl hover:bg-[#222222] inline-flex items-center gap-2 cursor-pointer"
+                  className="min-h-[40px] px-2.5 bg-[#171717] text-white border border-[#2E2E2E] rounded-xl hover:bg-[#222222] inline-flex items-center gap-1 text-xs cursor-pointer"
+                  title="Import CSV"
                 >
                   <Upload className="w-4 h-4" />
-                  <span>Import CSV</span>
+                  <span className="hidden sm:inline">CSV</span>
                 </button>
               </>
             )}
+            <button
+              type="button"
+              onClick={onAddGuest}
+              className="min-h-[40px] px-3.5 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-1.5 text-sm cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Guest</span>
+            </button>
           </div>
         )}
       </div>
 
-      {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="relative">
-          <Search className="w-5 h-5 text-[#A1A1A1] absolute left-4 top-1/2 -translate-y-1/2" />
+      {/* Compact Single-Line Search & Filter */}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Search className="w-4 h-4 text-[#A1A1A1] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, phone, city..."
-            className="w-full min-h-[48px] bg-[#111111] border border-[#262626] rounded-xl pl-12 pr-4 text-base text-white placeholder-[#737373] focus:outline-none focus:border-white"
+            placeholder="Search guest..."
+            className="w-full min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl pl-9 pr-3 text-sm text-white placeholder-[#737373] focus:outline-none focus:border-white"
           />
         </div>
         <select
           aria-label="Filter by side"
           value={sideFilter}
           onChange={(e) => setSideFilter(e.target.value)}
-          className="min-h-[48px] bg-[#111111] border border-[#262626] rounded-xl px-4 text-base text-white focus:outline-none focus:border-white"
+          className="min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-white shrink-0"
         >
-          <option value="All">All Sides (Bride &amp; Groom)</option>
-          <option value="Bride">Bride Side</option>
-          <option value="Groom">Groom Side</option>
-          <option value="Both">Both Families</option>
+          <option value="All">Side</option>
+          <option value="Bride">Bride</option>
+          <option value="Groom">Groom</option>
+          <option value="Both">Both</option>
         </select>
         <select
           aria-label="Filter by RSVP"
           value={rsvpFilter}
           onChange={(e) => setRsvpFilter(e.target.value)}
-          className="min-h-[48px] bg-[#111111] border border-[#262626] rounded-xl px-4 text-base text-white focus:outline-none focus:border-white"
+          className="min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-white shrink-0"
         >
-          <option value="All">All RSVP Statuses</option>
+          <option value="All">RSVP</option>
           <option value="Confirmed">Confirmed</option>
           <option value="Pending">Pending</option>
           <option value="Declined">Declined</option>
@@ -254,21 +254,21 @@ export function GuestsSection({
 
       {/* Compact 1-Line Expandable Guest Rows (Phone-First) */}
       {filtered.length === 0 ? (
-        <div className="bg-[#111111] border border-[#262626] rounded-2xl p-8 text-center space-y-3">
-          <p className="text-[#A1A1A1]">No guests added yet.</p>
+        <div className="bg-[#111111] border border-[#262626] rounded-2xl p-6 text-center space-y-3">
+          <p className="text-sm text-[#A1A1A1]">No guests added yet.</p>
           {canEdit && (
             <button
               type="button"
               onClick={onAddGuest}
-              className="min-h-[48px] px-5 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-4 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-2 text-sm cursor-pointer"
             >
-              <Plus className="w-5 h-5" />
+              <Plus className="w-4 h-4" />
               <span>Add First Guest</span>
             </button>
           )}
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {filtered.map((guest) => {
             const cleanPhone = guest.phone.replace(/[^0-9+]/g, "");
             const isExpanded = expandedGuestId === guest.id;
@@ -283,9 +283,9 @@ export function GuestsSection({
                   onClick={() =>
                     setExpandedGuestId(isExpanded ? null : guest.id)
                   }
-                  className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#171717] transition-colors cursor-pointer"
+                  className="w-full min-h-[46px] px-3.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#171717] transition-colors cursor-pointer"
                 >
-                  <span className="font-medium text-base text-white truncate flex-1 min-w-0">
+                  <span className="font-medium text-sm sm:text-base text-white truncate flex-1 min-w-0">
                     {guest.full_name}
                   </span>
                   <div className="flex items-center gap-2 shrink-0">

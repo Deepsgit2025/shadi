@@ -463,7 +463,7 @@ export default function WeddingApp() {
         </header>
 
         {/* Active Section */}
-        <main className="flex-1 px-3 sm:px-8 py-4 sm:py-6 max-w-6xl w-full mx-auto overflow-x-hidden">
+        <main className="flex-1 px-3 sm:px-8 py-3 sm:py-6 max-w-6xl w-full mx-auto overflow-x-hidden">
           {activeSection === "dashboard" && (
             <DashboardSection
               data={data}
