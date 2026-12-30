@@ -479,20 +479,6 @@ async function migrateSchema(db: AsyncDb) {
 }
 
 async function seedInitialData(db: AsyncDb) {
-  const userCount = (await db.prepare("SELECT COUNT(*) as count FROM users").get()) as {
-    count: number;
-  };
-  if (userCount.count === 0) {
-    const answerHash = hashPassword("mehta");
-    const insertUser = db.prepare(`
-      INSERT INTO users (wedding_id, username, password_hash, full_name, role, phone, side, relation, security_question, security_answer_hash, simple_mode_default, preferred_lang, is_demo)
-      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
-    `);
-
-    await insertUser.run("owner", hashPassword("Wedding@2027"), "Archit Mehta", "Wedding Owner", "", "Groom", "Groom", "What is the groom family surname?", answerHash, 1, "en");
-    await insertUser.run("admin", hashPassword("Family@2027"), "Trishla Mehta", "Family Administrator", "", "Groom", "Mother of the Groom", "What is the groom family surname?", answerHash, 1, "en");
-  }
-
   const profileCount = (await db
     .prepare("SELECT COUNT(*) as count FROM wedding_profile")
     .get()) as { count: number };
@@ -525,10 +511,24 @@ async function seedInitialData(db: AsyncDb) {
 
     await db
       .prepare(
-        `INSERT INTO invitations (wedding_id, title, style, language, patrika_pdf_url, image_url, message_template, share_slug, is_demo)
+        `INSERT OR IGNORE INTO invitations (wedding_id, title, style, language, patrika_pdf_url, image_url, message_template, share_slug, is_demo)
          VALUES (1, 'Wedding Invitation', 'Traditional', 'en', '', '', 'With the blessings of Late Rajesh Mehta & Trishla Mehta, we warmly invite {guest_name} to the wedding of Shubhangi Ostwal & Archit Mehta.', 'shubhangi-archit-wedding', 0)`
       )
       .run();
+  }
+
+  const userCount = (await db.prepare("SELECT COUNT(*) as count FROM users").get()) as {
+    count: number;
+  };
+  if (userCount.count === 0) {
+    const answerHash = hashPassword("mehta");
+    const insertUser = db.prepare(`
+      INSERT INTO users (wedding_id, username, password_hash, full_name, role, phone, side, relation, security_question, security_answer_hash, simple_mode_default, preferred_lang, is_demo)
+      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+    `);
+
+    await insertUser.run("owner", hashPassword("Wedding@2027"), "Archit Mehta", "Wedding Owner", "", "Groom", "Groom", "What is the groom family surname?", answerHash, 1, "en");
+    await insertUser.run("admin", hashPassword("Family@2027"), "Trishla Mehta", "Family Administrator", "", "Groom", "Mother of the Groom", "What is the groom family surname?", answerHash, 1, "en");
   }
 }
 
