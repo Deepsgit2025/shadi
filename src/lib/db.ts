@@ -63,6 +63,7 @@ export function getDbMode(): "d1" | "sqlite" | "memory" {
 }
 
 function wrapD1(d1: D1Database): AsyncDb {
+  const clean = (params: unknown[]) => params.map((p) => (p === undefined ? null : p));
   return {
     async exec(sql: string) {
       const statements = sql
@@ -76,18 +77,24 @@ function wrapD1(d1: D1Database): AsyncDb {
     prepare(sql: string): AsyncStatement {
       return {
         async run(...params: unknown[]) {
-          const res = await d1.prepare(sql).bind(...params).run();
+          const p = clean(params);
+          const stmt = p.length > 0 ? d1.prepare(sql).bind(...p) : d1.prepare(sql);
+          const res = await stmt.run();
           return {
             lastInsertRowid: res.meta?.last_row_id ?? 0,
             changes: res.meta?.changes ?? 0,
           };
         },
         async get(...params: unknown[]) {
-          const row = await d1.prepare(sql).bind(...params).first();
+          const p = clean(params);
+          const stmt = p.length > 0 ? d1.prepare(sql).bind(...p) : d1.prepare(sql);
+          const row = await stmt.first();
           return row ?? undefined;
         },
         async all(...params: unknown[]) {
-          const res = await d1.prepare(sql).bind(...params).all();
+          const p = clean(params);
+          const stmt = p.length > 0 ? d1.prepare(sql).bind(...p) : d1.prepare(sql);
+          const res = await stmt.all();
           return res.results ?? [];
         },
       };
@@ -135,7 +142,12 @@ export async function getDb(): Promise<AsyncDb> {
   if (d1) {
     const db = wrapD1(d1);
     if (!initializedDbs.has(d1)) {
-      await initSchema(db);
+      const hasUsers = await db
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'")
+        .get();
+      if (!hasUsers) {
+        await initSchema(db);
+      }
       await migrateSchema(db);
       await seedInitialData(db);
       initializedDbs.add(d1);
