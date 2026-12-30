@@ -66,7 +66,7 @@ export default function WeddingApp() {
   const [data, setData] = useState<WorkspaceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeSection, setActiveSection] = useState<SectionId>("dashboard");
-  const [simpleMode, setSimpleMode] = useState(false);
+  const [simpleMode, setSimpleMode] = useState(true);
   const [lang, setLang] = useState<Lang>("en");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -93,7 +93,9 @@ export default function WeddingApp() {
       if (res.ok) {
         const json = (await res.json()) as WorkspaceData;
         setData(json);
-        setSimpleMode(json.user.simpleModeDefault);
+        setSimpleMode(
+          json.user.simpleModeDefault !== undefined ? json.user.simpleModeDefault : true
+        );
         setLang(json.user.preferredLang);
       }
     } finally {
@@ -268,14 +270,14 @@ export default function WeddingApp() {
       id: "invitations",
       label: t.nav.invitations,
       icon: Mail,
-      simple: true,
+      simple: false,
       roles: ["Wedding Owner", "Family Administrator", "Family Member", "Guest"],
     },
     {
       id: "whatsapp",
-      label: "WhatsApp Centre",
+      label: lang === "hi" ? "संदेश भेजें" : "Send Message",
       icon: MessageCircle,
-      simple: false,
+      simple: true,
       roles: ["Wedding Owner", "Family Administrator", "Family Member"],
     },
     {
@@ -289,7 +291,7 @@ export default function WeddingApp() {
       id: "family",
       label: t.nav.family,
       icon: UserCheck,
-      simple: true,
+      simple: false,
       roles: ["Wedding Owner", "Family Administrator", "Family Member"],
     },
     {
@@ -310,7 +312,7 @@ export default function WeddingApp() {
       id: "gallery",
       label: t.nav.gallery,
       icon: ImageIcon,
-      simple: true,
+      simple: false,
       roles: ["Wedding Owner", "Family Administrator", "Family Member", "Guest", "Vendor"],
     },
     {
@@ -438,7 +440,7 @@ export default function WeddingApp() {
                   : "bg-[#171717] text-white border-[#2E2E2E] hover:border-white"
               }`}
             >
-              {simpleMode ? "Simple: ON" : "Simple"}
+              {simpleMode ? "All Tools" : "Simple"}
             </button>
 
             <button

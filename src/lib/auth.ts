@@ -1,15 +1,9 @@
 import crypto from "node:crypto";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { cookies } from "next/headers";
+import type { UserRole } from "./roles";
 
-export type UserRole =
-  | "Wedding Owner"
-  | "Family Administrator"
-  | "Family Member"
-  | "Guest"
-  | "Vendor";
+export type { UserRole } from "./roles";
+export { canContribute, canManageOperations, canViewFinances, isOwner } from "./roles";
 
 export interface SessionUser {
   id: number;
@@ -31,22 +25,7 @@ function getAuthSecret(): string {
   if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 16) {
     return process.env.AUTH_SECRET;
   }
-  const primaryDir = path.join(process.cwd(), "data");
-  const dataDir = process.env.NETLIFY ? path.join(os.tmpdir(), "shadi-data") : primaryDir;
-  try {
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
-    }
-    const secretPath = path.join(dataDir, ".auth_secret");
-    if (fs.existsSync(secretPath)) {
-      return fs.readFileSync(secretPath, "utf8").trim();
-    }
-    const generated = crypto.randomBytes(32).toString("hex");
-    fs.writeFileSync(secretPath, generated, { mode: 0o600 });
-    return generated;
-  } catch {
-    return "vivah-shadi-setu-default-hmac-secret-2027";
-  }
+  return "vivah-ostwal-mehta-secure-hmac-secret-2027";
 }
 
 export function hashPassword(password: string): string {
@@ -139,20 +118,4 @@ export async function setSessionCookie(user: SessionUser, rememberMe: boolean, i
 export async function clearSessionCookie() {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE);
-}
-
-export function canManageOperations(role: UserRole): boolean {
-  return role === "Wedding Owner" || role === "Family Administrator";
-}
-
-export function canContribute(role: UserRole): boolean {
-  return (
-    role === "Wedding Owner" ||
-    role === "Family Administrator" ||
-    role === "Family Member"
-  );
-}
-
-export function isOwner(role: UserRole): boolean {
-  return role === "Wedding Owner";
 }

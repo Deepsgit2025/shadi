@@ -1,33 +1,54 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { hashPassword } from "./auth";
+import { MemoryDatabase } from "./memory-db";
 import { INDIAN_WEDDING_TRADITIONS } from "./traditions";
 
-let dbInstance: DatabaseSync | null = null;
+interface DbLike {
+  exec(sql: string): void;
+  prepare(sql: string): {
+    run(...params: unknown[]): { lastInsertRowid: number | bigint; changes: number | bigint };
+    get(...params: unknown[]): unknown;
+    all(...params: unknown[]): unknown[];
+  };
+  close(): void;
+}
 
-export function getDb(): DatabaseSync {
+let dbInstance: DbLike | null = null;
+
+export function getDb(): DbLike {
   if (dbInstance) return dbInstance;
 
-  let dataDir = process.env.NETLIFY
-    ? path.join(os.tmpdir(), "shadi-data")
-    : path.join(process.cwd(), "data");
+  let db: DbLike;
   try {
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
-    }
-  } catch {
-    dataDir = path.join(os.tmpdir(), "shadi-data");
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
-    }
-  }
+    // Load node:sqlite lazily so edge/Cloudflare runtimes never crash at module load
+    const req = Function("return require")() as (id: string) => {
+      DatabaseSync: new (loc: string) => DbLike;
+    };
+    const { DatabaseSync } = req("node:sqlite");
 
-  const dbPath = path.join(dataDir, "wedding.db");
-  const db = new DatabaseSync(dbPath);
-  db.exec("PRAGMA foreign_keys = ON;");
-  db.exec("PRAGMA journal_mode = WAL;");
+    let dataDir = process.env.NETLIFY
+      ? path.join(os.tmpdir(), "shadi-data")
+      : path.join(process.cwd(), "data");
+    try {
+      if (!fs.existsSync(dataDir)) {
+        fs.mkdirSync(dataDir, { recursive: true });
+      }
+    } catch {
+      dataDir = path.join(os.tmpdir(), "shadi-data");
+      if (!fs.existsSync(dataDir)) {
+        fs.mkdirSync(dataDir, { recursive: true });
+      }
+    }
+
+    const dbPath = path.join(dataDir, "wedding.db");
+    db = new DatabaseSync(dbPath);
+    db.exec("PRAGMA foreign_keys = ON;");
+    db.exec("PRAGMA journal_mode = WAL;");
+  } catch {
+    db = new MemoryDatabase();
+  }
 
   initSchema(db);
   migrateSchema(db);
@@ -37,14 +58,14 @@ export function getDb(): DatabaseSync {
   return db;
 }
 
-function ensureColumn(db: DatabaseSync, table: string, column: string, definition: string) {
+function ensureColumn(db: DbLike, table: string, column: string, definition: string) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   if (!cols.some((c) => c.name === column)) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
 }
 
-function initSchema(db: DatabaseSync) {
+function initSchema(db: DbLike) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS wedding_profile (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -307,7 +328,7 @@ function initSchema(db: DatabaseSync) {
   `);
 }
 
-function migrateSchema(db: DatabaseSync) {
+function migrateSchema(db: DbLike) {
   // Safe additive migrations for existing Phase 1 databases
   ensureColumn(db, "users", "wedding_id", "INTEGER NOT NULL DEFAULT 1");
   ensureColumn(db, "rooms", "wedding_id", "INTEGER NOT NULL DEFAULT 1");
@@ -344,7 +365,7 @@ function migrateSchema(db: DatabaseSync) {
   ensureColumn(db, "wedding_profile", "groom_parents", "TEXT NOT NULL DEFAULT ''");
 }
 
-function seedInitialData(db: DatabaseSync) {
+function seedInitialData(db: DbLike) {
   const userCount = db.prepare("SELECT COUNT(*) as count FROM users").get() as { count: number };
   if (userCount.count === 0) {
     const answerHash = hashPassword("mehta");
@@ -353,8 +374,8 @@ function seedInitialData(db: DatabaseSync) {
       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
     `);
 
-    insertUser.run("owner", hashPassword("Wedding@2027"), "Archit Mehta", "Wedding Owner", "", "Groom", "Groom", "What is the groom family surname?", answerHash, 0, "en");
-    insertUser.run("admin", hashPassword("Family@2027"), "Trishla Mehta", "Family Administrator", "", "Groom", "Mother of the Groom", "What is the groom family surname?", answerHash, 0, "en");
+    insertUser.run("owner", hashPassword("Wedding@2027"), "Archit Mehta", "Wedding Owner", "", "Groom", "Groom", "What is the groom family surname?", answerHash, 1, "en");
+    insertUser.run("admin", hashPassword("Family@2027"), "Trishla Mehta", "Family Administrator", "", "Groom", "Mother of the Groom", "What is the groom family surname?", answerHash, 1, "en");
   }
 
   const profileCount = db.prepare("SELECT COUNT(*) as count FROM wedding_profile").get() as { count: number };
@@ -392,7 +413,7 @@ function seedInitialData(db: DatabaseSync) {
   }
 }
 
-export function seedDemoWeddingContent(db: DatabaseSync, weddingId = 1) {
+export function seedDemoWeddingContent(db: DbLike, weddingId = 1) {
   db.prepare(`
     INSERT OR REPLACE INTO wedding_profile (id, wedding_name, bride_name, groom_name, bride_parents, groom_parents, wedding_date, wedding_location, city, tradition_style, total_budget, is_demo)
     VALUES (?, 'Ostwal & Mehta Wedding', 'Shubhangi Ostwal', 'Archit Mehta', '', 'Late Rajesh Mehta & Trishla Mehta', '2027-02-14', 'The Taj Lake Palace & City Courtyard', 'Udaipur, Rajasthan', 'North Indian Grand', 4500000, 1)
@@ -552,7 +573,7 @@ export function seedDemoWeddingContent(db: DatabaseSync, weddingId = 1) {
   }
 }
 
-function seedPhase2Extras(db: DatabaseSync, weddingId: number) {
+function seedPhase2Extras(db: DbLike, weddingId: number) {
   // Preload 10 requested checklist tasks if fewer than 6 exist
   const taskCount = db.prepare("SELECT COUNT(*) as count FROM tasks WHERE wedding_id = ?").get(weddingId) as { count: number };
   if (taskCount.count === 0) {
@@ -707,7 +728,7 @@ function seedPhase2Extras(db: DatabaseSync, weddingId: number) {
   }
 }
 
-export function clearDemoData(db: DatabaseSync, weddingId = 1) {
+export function clearDemoData(db: DbLike, weddingId = 1) {
   db.prepare("DELETE FROM guests WHERE is_demo = 1 AND wedding_id = ?").run(weddingId);
   db.prepare("DELETE FROM rooms WHERE is_demo = 1 AND wedding_id = ?").run(weddingId);
   db.prepare("DELETE FROM events WHERE is_demo = 1 AND wedding_id = ?").run(weddingId);
