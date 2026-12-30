@@ -571,6 +571,7 @@ export function RoomsSection({
   onToast: (msg: string) => void;
 }) {
   const [addOpen, setAddOpen] = useState(false);
+  const [expandedRoomId, setExpandedRoomId] = useState<number | null>(null);
   const [moveGuest, setMoveGuest] = useState<Guest | null>(null);
   const [targetRoomId, setTargetRoomId] = useState("");
   const [groupByFamily, setGroupByFamily] = useState(false);
@@ -673,93 +674,97 @@ export function RoomsSection({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="font-serif text-2xl sm:text-3xl text-white">
-            Hotel &amp; Room Dashboard
-          </h2>
-          <p className="text-sm sm:text-base text-[#A1A1A1]">
-            {occupiedRooms} Occupied • {reservedRooms} Reserved • {availableRooms} Vacant
-          </p>
+    <div className="space-y-3">
+      {/* Compact Single-Line Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <h2 className="font-serif text-xl sm:text-2xl text-white truncate">Rooms</h2>
+          <span className="text-xs sm:text-sm text-[#A1A1A1] shrink-0">
+            ({occupiedRooms + reservedRooms}/{data.rooms.length})
+          </span>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           {canEdit && (
             <>
               <button
                 type="button"
                 onClick={() => onAssignRoom()}
-                className="min-h-[48px] px-4 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[40px] px-3 bg-[#171717] text-white border border-[#2E2E2E] rounded-xl hover:bg-[#222222] inline-flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer"
               >
-                <UserCheck className="w-5 h-5" />
-                <span>Assign Room</span>
+                <UserCheck className="w-4 h-4" />
+                <span>Assign</span>
               </button>
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="min-h-[48px] px-4 bg-[#171717] text-white border border-[#2E2E2E] rounded-xl hover:bg-[#222222] inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[40px] px-3.5 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-1 text-sm cursor-pointer"
               >
-                <Plus className="w-5 h-5" />
-                <span>Add Room</span>
+                <Plus className="w-4 h-4" />
+                <span>Add</span>
               </button>
             </>
           )}
-          <button
-            type="button"
-            onClick={downloadAllocationCsv}
-            className="min-h-[48px] px-4 bg-[#171717] text-white border border-[#2E2E2E] rounded-xl hover:bg-[#222222] inline-flex items-center gap-2 cursor-pointer"
-          >
-            <Download className="w-4 h-4" />
-            <span>Allocation List</span>
-          </button>
         </div>
       </div>
 
-      {/* Visual Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {["All", "Available", "Reserved", "Occupied"].map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setStatusFilter(s)}
-              className={`min-h-[42px] px-4 rounded-xl text-sm border cursor-pointer ${
-                statusFilter === s
-                  ? "bg-white text-[#080808] border-white font-semibold"
-                  : "bg-[#111111] text-[#A1A1A1] border-[#262626]"
-              }`}
-            >
-              {s === "Available" ? `Vacant (${availableRooms})` : s}
-            </button>
-          ))}
-        </div>
+      {/* Compact Single-Line Filter Bar */}
+      <div className="flex items-center gap-2">
+        <select
+          aria-label="Filter rooms"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="flex-1 min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-3 text-xs sm:text-sm text-white"
+        >
+          <option value="All">All Rooms ({data.rooms.length})</option>
+          <option value="Available">Vacant ({availableRooms})</option>
+          <option value="Reserved">Reserved ({reservedRooms})</option>
+          <option value="Occupied">Occupied ({occupiedRooms})</option>
+        </select>
         <button
           type="button"
           onClick={() => setGroupByFamily((v) => !v)}
-          className="min-h-[42px] px-4 rounded-xl text-sm bg-[#111111] border border-[#262626] text-white cursor-pointer"
+          className="min-h-[42px] px-3 rounded-xl text-xs sm:text-sm bg-[#111111] border border-[#262626] text-white shrink-0 cursor-pointer"
         >
-          {groupByFamily ? "Show Hotel-Room View" : "Group Guests by Family"}
+          {groupByFamily ? "By Room" : "By Family"}
+        </button>
+        <button
+          type="button"
+          onClick={downloadAllocationCsv}
+          className="min-h-[42px] px-3 rounded-xl text-xs sm:text-sm bg-[#111111] border border-[#262626] text-white inline-flex items-center gap-1 shrink-0 cursor-pointer"
+          title="Download Allocation CSV"
+        >
+          <Download className="w-4 h-4" />
+          <span className="hidden sm:inline">CSV</span>
         </button>
       </div>
 
-      {groupByFamily ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {data.rooms.length === 0 ? (
+        <div className="bg-[#111111] border border-[#262626] rounded-2xl p-6 text-center space-y-3">
+          <p className="text-sm text-[#A1A1A1]">No rooms added yet.</p>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              className="min-h-[44px] px-4 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-2 text-sm cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add First Room</span>
+            </button>
+          )}
+        </div>
+      ) : groupByFamily ? (
+        <div className="space-y-1.5">
           {data.guests
             .filter((g) => g.room_needed === 1 || g.room_id)
             .map((g) => (
               <div
                 key={g.id}
-                className="bg-[#111111] border border-[#262626] rounded-2xl p-5 flex items-center justify-between gap-3"
+                className="bg-[#111111] border border-[#262626] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3"
               >
-                <div>
-                  <p className="font-serif text-lg text-white">{g.full_name}</p>
-                  <p className="text-sm text-[#A1A1A1]">
-                    {g.family_group || g.side} • {g.guest_count} Guests
-                  </p>
-                  <p className="text-sm text-white mt-1">
-                    {g.room_number
-                      ? `${g.hotel_name} — Room ${g.room_number}`
-                      : "No room assigned yet"}
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-white truncate">{g.full_name}</p>
+                  <p className="text-xs text-[#A1A1A1] truncate">
+                    {g.room_number ? `${g.hotel_name} #${g.room_number}` : "No room"}
                   </p>
                 </div>
                 {canEdit && (
@@ -769,9 +774,9 @@ export function RoomsSection({
                       setMoveGuest(g);
                       setTargetRoomId(data.rooms[0]?.id?.toString() || "");
                     }}
-                    className="min-h-[42px] px-3 bg-[#171717] border border-[#2E2E2E] rounded-xl text-sm text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[38px] px-3 bg-[#171717] border border-[#2E2E2E] rounded-lg text-xs text-white inline-flex items-center gap-1 shrink-0 cursor-pointer"
                   >
-                    <ArrowRightLeft className="w-4 h-4" />
+                    <ArrowRightLeft className="w-3.5 h-3.5" />
                     <span>{g.room_id ? "Move" : "Assign"}</span>
                   </button>
                 )}
@@ -779,7 +784,7 @@ export function RoomsSection({
             ))}
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-1.5">
           {hotels.map((hotel) => {
             const hotelRooms = data.rooms.filter(
               (r) =>
@@ -788,42 +793,58 @@ export function RoomsSection({
             );
             if (hotelRooms.length === 0) return null;
             return (
-              <div key={hotel} className="space-y-3">
-                <h3 className="font-serif text-xl text-white border-b border-[#262626] pb-2">
+              <div key={hotel} className="space-y-1.5">
+                <p className="text-xs uppercase tracking-wider text-[#A1A1A1] pt-1 px-1">
                   {hotel}
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {hotelRooms.map((room) => {
-                    const occupants = data.guests.filter((g) => g.room_id === room.id);
-                    const totalPax = occupants.reduce((s, o) => s + o.guest_count, 0);
-                    const overbooked = totalPax > room.capacity;
-                    return (
-                      <div
-                        key={room.id}
-                        className={`bg-[#111111] border rounded-2xl p-5 flex flex-col justify-between gap-4 ${
-                          overbooked ? "border-white" : "border-[#262626]"
-                        }`}
+                </p>
+                {hotelRooms.map((room) => {
+                  const occupants = data.guests.filter((g) => g.room_id === room.id);
+                  const totalPax = occupants.reduce((s, o) => s + o.guest_count, 0);
+                  const overbooked = totalPax > room.capacity;
+                  const isExpanded = expandedRoomId === room.id;
+                  return (
+                    <div
+                      key={room.id}
+                      className={`bg-[#111111] border rounded-xl overflow-hidden ${
+                        overbooked ? "border-white" : "border-[#262626]"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setExpandedRoomId(isExpanded ? null : room.id)}
+                        className="w-full min-h-[46px] px-3.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#171717] transition-colors cursor-pointer"
                       >
-                        <div className="space-y-2">
-                          <div className="flex items-start justify-between gap-2">
-                            <h4 className="font-serif text-xl text-white flex items-center gap-2">
-                              <BedDouble className="w-5 h-5 text-[#A1A1A1]" />
-                              Room {room.room_number}
-                            </h4>
-                            <span
-                              className={`px-3 py-1 rounded-full text-xs font-medium border ${
-                                room.status === "Available"
-                                  ? "bg-white text-[#080808] border-white"
-                                  : "bg-[#171717] text-[#A1A1A1] border-[#2E2E2E]"
-                              }`}
-                            >
-                              {room.status}
+                        <span className="font-medium text-sm sm:text-base text-white truncate flex-1 min-w-0 flex items-center gap-2">
+                          <BedDouble className="w-4 h-4 text-[#A1A1A1] shrink-0" />
+                          <span>Room {room.room_number}</span>
+                          {occupants.length > 0 && (
+                            <span className="text-xs text-[#A1A1A1] truncate">
+                              • {occupants[0].full_name}
                             </span>
-                          </div>
+                          )}
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
+                              room.status === "Available"
+                                ? "bg-white text-[#080808] border-white"
+                                : "bg-[#171717] text-[#A1A1A1] border-[#2E2E2E]"
+                            }`}
+                          >
+                            {room.status}
+                          </span>
+                          {isExpanded ? (
+                            <ChevronUp className="w-4 h-4 text-[#A1A1A1]" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-[#A1A1A1]" />
+                          )}
+                        </div>
+                      </button>
 
-                          <p className="text-sm text-[#A1A1A1]">
-                            {room.room_type} • {room.beds_count} Beds • Max {room.capacity} •{" "}
-                            {room.floor}
+                      {isExpanded && (
+                        <div className="px-4 pb-4 pt-2 border-t border-[#262626] space-y-2.5 bg-[#141414]">
+                          <p className="text-xs sm:text-sm text-[#A1A1A1]">
+                            {room.room_type} • {room.beds_count} Beds • Max {room.capacity} • {room.floor}
                           </p>
                           <p className="text-xs text-[#A1A1A1]">
                             {room.check_in_date} → {room.check_out_date} • Payment:{" "}
@@ -865,41 +886,41 @@ export function RoomsSection({
                               ))}
                             </div>
                           )}
-                        </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#262626]">
-                          {canEdit && (
-                            <button
-                              type="button"
-                              onClick={() => onAssignRoom(room.id)}
-                              className="min-h-[42px] px-4 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-sm text-white cursor-pointer"
-                            >
-                              Assign Guest
-                            </button>
-                          )}
-                          {canDelete && (
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                if (!window.confirm(`Remove Room ${room.room_number}?`)) return;
-                                const res = await fetch(`/api/rooms?id=${room.id}`, {
-                                  method: "DELETE",
-                                });
-                                if (res.ok) {
-                                  onToast("Room removed.");
-                                  onRefresh();
-                                }
-                              }}
-                              className="min-h-[42px] px-3 text-sm text-[#A1A1A1] hover:text-white cursor-pointer"
-                            >
-                              Remove
-                            </button>
-                          )}
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#262626]">
+                            {canEdit && (
+                              <button
+                                type="button"
+                                onClick={() => onAssignRoom(room.id)}
+                                className="min-h-[40px] px-3.5 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-xs sm:text-sm text-white cursor-pointer"
+                              >
+                                Assign Guest
+                              </button>
+                            )}
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (!window.confirm(`Remove Room ${room.room_number}?`)) return;
+                                  const res = await fetch(`/api/rooms?id=${room.id}`, {
+                                    method: "DELETE",
+                                  });
+                                  if (res.ok) {
+                                    onToast("Room removed.");
+                                    onRefresh();
+                                  }
+                                }}
+                                className="min-h-[40px] px-3 text-xs sm:text-sm text-[#A1A1A1] hover:text-white cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             );
           })}

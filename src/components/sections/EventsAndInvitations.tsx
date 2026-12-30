@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import {
-  Bell,
   Calendar,
   Check,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Copy,
   Edit3,
@@ -15,7 +16,6 @@ import {
   MessageCircle,
   Plus,
   Send,
-  Sparkles,
   Upload,
   Users,
 } from "lucide-react";
@@ -42,6 +42,7 @@ export function EventsSection({
     "timeline"
   );
   const [showAllRituals, setShowAllRituals] = useState(false);
+  const [expandedEventId, setExpandedEventId] = useState<number | null>(null);
   const [editing, setEditing] = useState<WeddingEvent | null>(null);
   const [guestListEvent, setGuestListEvent] = useState<WeddingEvent | null>(null);
   const canEdit = canContribute(data.user.role);
@@ -56,10 +57,6 @@ export function EventsSection({
     if (viewMode === "upcoming") return ev.event_date >= todayStr;
     return true;
   });
-
-  const eventsNeedingAttention = data.events.filter(
-    (e) => e.is_enabled === 1 && (!e.coordinator_name || !e.venue)
-  );
 
   const dates = Array.from(new Set(filteredEvents.map((e) => e.event_date))).sort();
 
@@ -118,93 +115,57 @@ export function EventsSection({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="font-serif text-2xl sm:text-3xl text-white">
-            Events &amp; Ritual Scheduler
-          </h2>
-          <p className="text-sm sm:text-base text-[#A1A1A1]">
-            Timeline, Calendar, and Event-Specific Guest Lists
-          </p>
+    <div className="space-y-3">
+      {/* Compact Single-Line Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <h2 className="font-serif text-xl sm:text-2xl text-white truncate">Events</h2>
+          <span className="text-xs sm:text-sm text-[#A1A1A1] shrink-0">
+            ({filteredEvents.length})
+          </span>
         </div>
         {canEdit && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setShowAllRituals((v) => !v)}
-              className="min-h-[48px] px-4 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-sm text-white cursor-pointer"
+              className="min-h-[40px] px-3 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-xs sm:text-sm text-white cursor-pointer"
             >
-              {showAllRituals ? "Active Only" : "Customize All 16 Rituals"}
+              {showAllRituals ? "Active" : "All 16"}
             </button>
             <button
               type="button"
               onClick={onAddEvent}
-              className="min-h-[48px] px-4 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[40px] px-3.5 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-1 text-sm cursor-pointer"
             >
-              <Plus className="w-5 h-5" />
-              <span>Add Event</span>
+              <Plus className="w-4 h-4" />
+              <span>Add</span>
             </button>
           </div>
         )}
       </div>
 
-      {/* View Switcher */}
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            { id: "timeline", label: "Timeline View" },
-            { id: "calendar", label: "Calendar View" },
-            { id: "upcoming", label: "Upcoming Events" },
-            { id: "today", label: "Today's Events" },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setViewMode(tab.id)}
-            className={`min-h-[42px] px-4 rounded-xl text-sm border cursor-pointer ${
-              viewMode === tab.id
-                ? "bg-white text-[#080808] border-white font-semibold"
-                : "bg-[#111111] text-[#A1A1A1] border-[#262626]"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Event Reminders */}
-      {eventsNeedingAttention.length > 0 && (
-        <div className="bg-[#111111] border border-white/30 rounded-2xl p-4 flex items-start gap-3">
-          <Bell className="w-5 h-5 text-white shrink-0 mt-0.5" />
-          <div className="text-sm">
-            <p className="font-medium text-white">Event Setup Reminder</p>
-            <p className="text-[#A1A1A1]">
-              {eventsNeedingAttention.length} active ritual(s) still need a venue or
-              responsible person assigned.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Tradition Preset Selector */}
-      {canEdit && (
-        <div className="bg-[#111111] border border-[#262626] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Sparkles className="w-5 h-5 text-white shrink-0" />
-            <div>
-              <p className="text-base font-medium text-white">Family Tradition Template</p>
-              <p className="text-sm text-[#A1A1A1]">
-                Active style: {data.profile.tradition_style}
-              </p>
-            </div>
-          </div>
+      {/* Compact Single-Line View & Tradition Selector */}
+      <div className="flex items-center gap-2">
+        <select
+          aria-label="Event view mode"
+          value={viewMode}
+          onChange={(e) =>
+            setViewMode(e.target.value as "timeline" | "calendar" | "today" | "upcoming")
+          }
+          className="min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-3 text-xs sm:text-sm text-white shrink-0"
+        >
+          <option value="timeline">Timeline</option>
+          <option value="calendar">Calendar</option>
+          <option value="upcoming">Upcoming</option>
+          <option value="today">Today</option>
+        </select>
+        {canEdit && (
           <select
             aria-label="Apply tradition preset"
             value={data.profile.tradition_style}
             onChange={(e) => applyPreset(e.target.value)}
-            className="min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-base text-white cursor-pointer"
+            className="flex-1 min-w-0 min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-3 text-xs sm:text-sm text-white cursor-pointer"
           >
             {Object.entries(TRADITION_PRESETS).map(([key, preset]) => (
               <option key={key} value={key}>
@@ -212,21 +173,21 @@ export function EventsSection({
               </option>
             ))}
           </select>
-        </div>
-      )}
+        )}
+      </div>
 
       {filteredEvents.length === 0 ? (
-        <div className="bg-[#111111] border border-[#262626] rounded-2xl p-8 text-center text-[#A1A1A1]">
-          No events scheduled for this filter.
+        <div className="bg-[#111111] border border-[#262626] rounded-2xl p-6 text-center text-sm text-[#A1A1A1]">
+          No events scheduled.
         </div>
       ) : viewMode === "calendar" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {dates.map((date) => (
             <div
               key={date}
-              className="bg-[#111111] border border-[#262626] rounded-2xl p-5 space-y-3"
+              className="bg-[#111111] border border-[#262626] rounded-xl p-4 space-y-2"
             >
-              <p className="font-serif text-lg text-white border-b border-[#262626] pb-2">
+              <p className="font-serif text-base text-white border-b border-[#262626] pb-1.5">
                 {date}
               </p>
               {filteredEvents
@@ -234,118 +195,124 @@ export function EventsSection({
                 .map((ev) => (
                   <div
                     key={ev.id}
-                    className="bg-[#171717] border border-[#262626] rounded-xl p-3 space-y-1"
+                    className="bg-[#171717] border border-[#262626] rounded-lg p-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm"
                   >
-                    <p className="font-medium text-white">{ev.title}</p>
-                    <p className="text-xs text-[#A1A1A1]">
-                      {ev.start_time} – {ev.end_time} • {ev.venue || "TBD"}
-                    </p>
+                    <span className="font-medium text-white truncate">{ev.title}</span>
+                    <span className="text-[#A1A1A1] shrink-0">{ev.start_time}</span>
                   </div>
                 ))}
             </div>
           ))}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-1.5">
           {filteredEvents.map((ev) => {
             const specificCount = data.eventGuests.filter((eg) => eg.event_id === ev.id).length;
+            const isExpanded = expandedEventId === ev.id;
             return (
               <div
                 key={ev.id}
-                className={`bg-[#111111] border rounded-2xl p-5 sm:p-6 transition-colors ${
+                className={`bg-[#111111] border rounded-xl overflow-hidden ${
                   ev.is_enabled ? "border-[#262626]" : "border-[#1C1C1C] opacity-60"
                 }`}
               >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <h3 className="font-serif text-xl sm:text-2xl text-white">
-                        {lang === "hi" && ev.hindi_title ? ev.hindi_title : ev.title}
-                      </h3>
-                      {ev.hindi_title && lang === "en" && (
-                        <span className="text-sm text-[#A1A1A1]">({ev.hindi_title})</span>
-                      )}
-                    </div>
+                {/* Single-line compact event row */}
+                <button
+                  type="button"
+                  onClick={() => setExpandedEventId(isExpanded ? null : ev.id)}
+                  className="w-full min-h-[46px] px-3.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#171717] transition-colors cursor-pointer"
+                >
+                  <span className="font-medium text-sm sm:text-base text-white truncate flex-1 min-w-0">
+                    {lang === "hi" && ev.hindi_title ? ev.hindi_title : ev.title}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-xs text-[#A1A1A1]">
+                      {ev.event_date} • {ev.start_time}
+                    </span>
+                    {isExpanded ? (
+                      <ChevronUp className="w-4 h-4 text-[#A1A1A1]" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-[#A1A1A1]" />
+                    )}
+                  </div>
+                </button>
 
-                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm sm:text-base text-[#A1A1A1]">
-                      <span className="inline-flex items-center gap-1.5 text-white">
-                        <Calendar className="w-4 h-4 text-[#A1A1A1]" />
+                {isExpanded && (
+                  <div className="px-4 pb-4 pt-2 border-t border-[#262626] space-y-2.5 bg-[#141414]">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#A1A1A1]">
+                      <span className="inline-flex items-center gap-1 text-white">
+                        <Calendar className="w-3.5 h-3.5" />
                         {ev.event_date}
                       </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock className="w-4 h-4" />
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
                         {ev.start_time} – {ev.end_time}
                       </span>
                       {ev.venue && (
-                        <span className="inline-flex items-center gap-1.5">
-                          <MapPin className="w-4 h-4" />
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5" />
                           {ev.venue}
                         </span>
                       )}
                     </div>
 
                     {ev.description && (
-                      <p className="text-sm text-[#A1A1A1]">{ev.description}</p>
+                      <p className="text-xs sm:text-sm text-[#A1A1A1]">{ev.description}</p>
                     )}
 
-                    <div className="flex flex-wrap gap-2 pt-1">
+                    <div className="flex flex-wrap gap-1.5">
                       {ev.coordinator_name && (
-                        <span className="text-xs px-3 py-1 rounded-lg bg-[#171717] border border-[#262626] text-white">
+                        <span className="text-xs px-2.5 py-0.5 rounded-lg bg-[#171717] border border-[#262626] text-white">
                           Lead: {ev.coordinator_name}
                         </span>
                       )}
                       {ev.assigned_family && (
-                        <span className="text-xs px-3 py-1 rounded-lg bg-[#171717] border border-[#262626] text-[#A1A1A1]">
+                        <span className="text-xs px-2.5 py-0.5 rounded-lg bg-[#171717] border border-[#262626] text-[#A1A1A1]">
                           Family: {ev.assigned_family}
                         </span>
                       )}
-                      {ev.vendor_requirements && (
-                        <span className="text-xs px-3 py-1 rounded-lg bg-[#171717] border border-[#262626] text-[#A1A1A1]">
-                          Vendors: {ev.vendor_requirements}
-                        </span>
-                      )}
-                      <span className="text-xs px-3 py-1 rounded-lg bg-[#171717] border border-[#262626] text-[#A1A1A1]">
+                      <span className="text-xs px-2.5 py-0.5 rounded-lg bg-[#171717] border border-[#262626] text-[#A1A1A1]">
                         {specificCount > 0
                           ? `${specificCount} Selected Guests`
                           : ev.required_guests_group || "All Guests"}
                       </span>
                     </div>
-                  </div>
 
-                  {canEdit && (
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      {data.guests.length > 0 && (
+                    {canEdit && (
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#262626]">
+                        {data.guests.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setGuestListEvent(ev)}
+                            className="min-h-[40px] px-3 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-xs sm:text-sm text-white inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Users className="w-3.5 h-3.5" />
+                            <span>Guests</span>
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => setGuestListEvent(ev)}
-                          className="min-h-[44px] px-3 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-sm text-white inline-flex items-center gap-1.5 cursor-pointer"
+                          onClick={() => setEditing(ev)}
+                          className="min-h-[40px] px-3 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-xs sm:text-sm text-white inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Users className="w-4 h-4" />
-                          <span>Guest List</span>
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setEditing(ev)}
-                        className="min-h-[44px] px-3 bg-[#171717] hover:bg-[#222222] border border-[#2E2E2E] rounded-xl text-sm text-white inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleEvent(ev)}
-                        className={`min-h-[44px] px-3 rounded-xl text-sm font-medium cursor-pointer ${
-                          ev.is_enabled
-                            ? "bg-[#171717] text-[#A1A1A1] border border-[#2E2E2E] hover:text-white"
-                            : "bg-white text-[#080808] hover:bg-[#E5E5E5]"
-                        }`}
-                      >
-                        {ev.is_enabled ? "Hide" : "Include"}
-                      </button>
-                    </div>
-                  )}
-                </div>
+                        <button
+                          type="button"
+                          onClick={() => toggleEvent(ev)}
+                          className={`min-h-[40px] px-3 rounded-xl text-xs sm:text-sm font-medium cursor-pointer ${
+                            ev.is_enabled
+                              ? "bg-[#171717] text-[#A1A1A1] border border-[#2E2E2E] hover:text-white"
+                              : "bg-white text-[#080808] hover:bg-[#E5E5E5]"
+                          }`}
+                        >
+                          {ev.is_enabled ? "Hide" : "Include"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
