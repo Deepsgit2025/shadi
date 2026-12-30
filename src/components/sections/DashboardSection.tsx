@@ -9,7 +9,6 @@ import {
   ChevronUp,
   IndianRupee,
   Mail,
-  MapPin,
   Store,
   UserPlus,
   Users,
@@ -54,7 +53,6 @@ export default function DashboardSection({
 
   const totalSpent = expenses.reduce((acc, item) => acc + Number(item.amount || 0), 0);
   const pendingTasks = tasks.filter((item) => item.status !== "Completed").length;
-  const confirmedGuests = summary.guestSummary.confirmed_headcount;
   const totalGuests = summary.guestSummary.total_headcount;
 
   const formattedDate = new Date(`${profile.wedding_date}T00:00:00`).toLocaleDateString(
@@ -63,140 +61,92 @@ export default function DashboardSection({
   );
 
   return (
-    <div className="space-y-6">
-      {/* Top Wedding Hero Banner */}
-      <section className="bg-[#111111] border border-[#262626] rounded-2xl p-4 sm:p-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="space-y-2">
-            <p className="text-xs uppercase tracking-[0.25em] text-[#A1A1A1]">
-              {profile.wedding_name}
-            </p>
-            <h2
-              className={`font-serif font-semibold text-white tracking-tight ${
-                simpleMode ? "text-3xl sm:text-4xl" : "text-2xl sm:text-4xl"
-              }`}
-            >
+    <div className="space-y-3 sm:space-y-5">
+      {/* Ultra-Clean Top Card: Couple Name + Date + Countdown only */}
+      <section className="bg-[#111111] border border-[#262626] rounded-2xl p-4 sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-serif font-semibold text-white tracking-tight text-lg sm:text-3xl leading-snug">
               {profile.bride_name} &amp; {profile.groom_name}
             </h2>
-            <div className="text-sm text-[#A1A1A1] space-y-0.5 pt-1">
-              {profile.groom_parents && (
-                <p>
-                  Groom&apos;s Parents: <span className="text-white">{profile.groom_parents}</span>
-                </p>
-              )}
-              <p>
-                Bride&apos;s Parents:{" "}
-                <span className="text-white">
-                  {profile.bride_parents || "To be added"}
-                </span>
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-[#A1A1A1] text-base">
-              <span className="inline-flex items-center gap-2 text-white">
-                <Calendar className="w-4 h-4 text-[#A1A1A1]" />
-                {formattedDate}
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#A1A1A1]" />
-                {profile.wedding_location}, {profile.city}
-              </span>
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate("settings")}
-                  className="text-sm text-white underline underline-offset-4 hover:text-[#A1A1A1] cursor-pointer"
-                >
-                  Edit Wedding &amp; Date
-                </button>
-              )}
-            </div>
+            <p className="text-xs sm:text-sm text-[#A1A1A1] mt-1 inline-flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              <span>{formattedDate}</span>
+            </p>
           </div>
 
-          {/* Countdown Box */}
-          <div className="bg-[#171717] border border-[#2E2E2E] rounded-2xl px-6 py-5 text-left lg:text-right shrink-0">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#A1A1A1]">
-              {t.daysToGo}
-            </p>
-            <p className="font-serif text-4xl sm:text-5xl font-semibold text-white mt-1">
+          {/* Compact Countdown Box */}
+          <div className="bg-[#171717] border border-[#2E2E2E] rounded-xl px-3.5 py-2.5 text-center shrink-0">
+            <p className="font-serif text-2xl sm:text-4xl font-semibold text-white leading-none">
               {daysLeft}
+            </p>
+            <p className="text-[10px] sm:text-xs uppercase tracking-wider text-[#A1A1A1] mt-1">
+              {lang === "hi" ? "दिन शेष" : "Days"}
             </p>
           </div>
         </div>
 
-        {/* 3 Essential Key Metrics (Clean, Phone-First) */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-5 pt-5 border-t border-[#262626]">
+        {/* 3 Even Metric Tiles */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-4 pt-4 border-t border-[#262626]">
           <button
             type="button"
             onClick={() => onNavigate("guests")}
-            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-3 sm:p-5 text-left transition-colors cursor-pointer"
+            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-2.5 sm:p-4 text-center sm:text-left transition-colors cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[#A1A1A1] mb-1">
-              <span className="text-xs sm:text-sm truncate">{t.totalGuests}</span>
+            <div className="flex items-center justify-center sm:justify-between text-[#A1A1A1] mb-1">
+              <span className="text-[11px] sm:text-sm truncate">{t.totalGuests}</span>
               <Users className="w-4 h-4 shrink-0 hidden sm:block" />
             </div>
-            <p className="text-xl sm:text-3xl font-semibold text-white">
+            <p className="text-lg sm:text-2xl font-semibold text-white">
               {totalGuests}
-            </p>
-            <p className="text-[11px] sm:text-sm text-[#A1A1A1] mt-0.5 truncate">
-              {confirmedGuests} {lang === "hi" ? "पुष्ट" : "Confirmed"}
             </p>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate("rooms")}
-            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-3 sm:p-5 text-left transition-colors cursor-pointer"
+            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-2.5 sm:p-4 text-center sm:text-left transition-colors cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[#A1A1A1] mb-1">
-              <span className="text-xs sm:text-sm truncate">{t.roomsBooked}</span>
+            <div className="flex items-center justify-center sm:justify-between text-[#A1A1A1] mb-1">
+              <span className="text-[11px] sm:text-sm truncate">{t.roomsBooked}</span>
               <BedDouble className="w-4 h-4 shrink-0 hidden sm:block" />
             </div>
-            <p className="text-xl sm:text-3xl font-semibold text-white">
+            <p className="text-lg sm:text-2xl font-semibold text-white">
               {summary.roomSummary.booked_rooms}/{summary.roomSummary.total_rooms}
-            </p>
-            <p className="text-[11px] sm:text-sm text-[#A1A1A1] mt-0.5 truncate">
-              {lang === "hi" ? "आरक्षित" : "Booked"}
             </p>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate("events")}
-            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-3 sm:p-5 text-left transition-colors cursor-pointer"
+            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-2.5 sm:p-4 text-center sm:text-left transition-colors cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[#A1A1A1] mb-1">
-              <span className="text-xs sm:text-sm truncate">{t.upcomingEvent}</span>
+            <div className="flex items-center justify-center sm:justify-between text-[#A1A1A1] mb-1">
+              <span className="text-[11px] sm:text-sm truncate">{t.upcomingEvent}</span>
               <Calendar className="w-4 h-4 shrink-0 hidden sm:block" />
             </div>
-            <p className="text-base sm:text-2xl font-semibold text-white truncate">
+            <p className="text-sm sm:text-xl font-semibold text-white truncate">
               {upcomingEvent
                 ? lang === "hi" && upcomingEvent.hindi_title
                   ? upcomingEvent.hindi_title
                   : upcomingEvent.title
                 : "None"}
             </p>
-            <p className="text-[11px] sm:text-sm text-[#A1A1A1] mt-0.5 truncate">
-              {upcomingEvent ? upcomingEvent.event_date : "Add event"}
-            </p>
           </button>
         </div>
       </section>
 
-      {/* Quick Actions Area */}
+      {/* Even Quick Actions Grid */}
       {canEdit && (
         <section className="bg-[#111111] border border-[#262626] rounded-2xl p-4 sm:p-6">
-          <h3
-            className={`font-serif text-white mb-4 ${
-              simpleMode ? "text-xl sm:text-2xl" : "text-lg sm:text-xl"
-            }`}
-          >
+          <h3 className="text-sm sm:text-base font-medium text-[#A1A1A1] mb-3">
             {t.quickActions}
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
             <button
               type="button"
               onClick={() => onQuickAction("guest")}
-              className="min-h-[52px] bg-white text-[#080808] hover:bg-[#E5E5E5] rounded-xl px-2.5 sm:px-4 py-2.5 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
+              className="min-h-[48px] bg-white text-[#080808] hover:bg-[#E5E5E5] rounded-xl px-3 py-2.5 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <UserPlus className="w-4 h-4 shrink-0" />
               <span>{t.addGuest}</span>
@@ -204,7 +154,7 @@ export default function DashboardSection({
             <button
               type="button"
               onClick={() => onQuickAction("room")}
-              className="min-h-[52px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-2.5 sm:px-4 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
+              className="min-h-[48px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-3 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <BedDouble className="w-4 h-4 shrink-0" />
               <span>{t.assignRoom}</span>
@@ -212,7 +162,7 @@ export default function DashboardSection({
             <button
               type="button"
               onClick={() => onQuickAction("event")}
-              className="min-h-[52px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-2.5 sm:px-4 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
+              className="min-h-[48px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-3 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <CalendarPlus className="w-4 h-4 shrink-0" />
               <span>{t.addEvent}</span>
@@ -220,7 +170,7 @@ export default function DashboardSection({
             <button
               type="button"
               onClick={() => onQuickAction("invite")}
-              className="min-h-[52px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-2.5 sm:px-4 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
+              className="min-h-[48px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-3 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <Mail className="w-4 h-4 shrink-0" />
               <span>{t.sendInvitation}</span>
@@ -230,7 +180,7 @@ export default function DashboardSection({
                 <button
                   type="button"
                   onClick={() => onQuickAction("vendor")}
-                  className="min-h-[52px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-2.5 sm:px-4 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
+                  className="min-h-[48px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-3 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Store className="w-4 h-4 shrink-0" />
                   <span>{t.addVendor}</span>
@@ -238,7 +188,7 @@ export default function DashboardSection({
                 <button
                   type="button"
                   onClick={() => onQuickAction("expense")}
-                  className="min-h-[52px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-2.5 sm:px-4 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
+                  className="min-h-[48px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-3 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <IndianRupee className="w-4 h-4 shrink-0" />
                   <span>{t.addExpense}</span>
@@ -249,41 +199,7 @@ export default function DashboardSection({
         </section>
       )}
 
-      {/* Simple Mode Large Navigation Cards */}
-      {simpleMode && (
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {(
-            [
-              { id: "guests", title: t.nav.guests, sub: `${totalGuests} Guests` },
-              {
-                id: "rooms",
-                title: t.nav.rooms,
-                sub: `${summary.roomSummary.booked_rooms} Booked`,
-              },
-              {
-                id: "events",
-                title: t.nav.events,
-                sub: `${enabledEvents.length} Rituals`,
-              },
-              { id: "invitations", title: t.nav.invitations, sub: "Digital Card & WhatsApp" },
-              { id: "family", title: t.nav.family, sub: "Call Family Coordinators" },
-              { id: "gallery", title: t.nav.gallery, sub: "Wedding Photos" },
-            ] as { id: SectionId; title: string; sub: string }[]
-          ).map((card) => (
-            <button
-              key={card.id}
-              type="button"
-              onClick={() => onNavigate(card.id)}
-              className="min-h-[100px] bg-[#111111] hover:bg-[#171717] border border-[#262626] rounded-2xl p-6 text-left transition-colors cursor-pointer"
-            >
-              <p className="font-serif text-2xl text-white">{card.title}</p>
-              <p className="text-base text-[#A1A1A1] mt-1">{card.sub}</p>
-            </button>
-          ))}
-        </section>
-      )}
-
-      {/* Expandable Additional Details (keeps first screen uncrowded) */}
+      {/* Expandable Additional Details (hidden in Simple Mode) */}
       {!simpleMode && (
         <section className="bg-[#111111] border border-[#262626] rounded-2xl overflow-hidden">
           <button

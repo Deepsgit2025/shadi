@@ -594,10 +594,10 @@ export default function WeddingApp() {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (padded away from bottom-right host badges) */}
+      {/* Mobile Bottom Navigation (5 even columns) */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#111111] border-t border-[#262626] pl-1.5 pr-12 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] flex items-center justify-around no-print"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#111111] border-t border-[#262626] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 no-print"
       >
         {mobileBottomNav.map((item) => {
           const Icon = item.icon;
@@ -610,13 +610,13 @@ export default function WeddingApp() {
                 setActiveSection(item.id);
                 setMobileMenuOpen(false);
               }}
-              className={`min-h-[52px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-1 flex-1 ${
-                active ? "text-white font-semibold" : "text-[#A1A1A1]"
+              className={`min-h-[50px] px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-1 ${
+                active ? "text-white font-semibold bg-[#1B1B1B]" : "text-[#A1A1A1]"
               }`}
             >
               <Icon className="w-5 h-5" />
-              <span className="text-[11px] truncate max-w-[70px]">
-                {item.label}
+              <span className="text-[11px] truncate max-w-full">
+                {item.id === "dashboard" ? (lang === "hi" ? "होम" : "Home") : item.label}
               </span>
             </button>
           );
@@ -624,10 +624,12 @@ export default function WeddingApp() {
         <button
           type="button"
           onClick={() => setMobileMenuOpen((v) => !v)}
-          className="min-h-[52px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-1 flex-1 text-[#A1A1A1]"
+          className={`min-h-[50px] px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-1 ${
+            mobileMenuOpen ? "text-white font-semibold bg-[#1B1B1B]" : "text-[#A1A1A1]"
+          }`}
         >
           <Menu className="w-5 h-5" />
-          <span className="text-[11px]">More</span>
+          <span className="text-[11px]">{lang === "hi" ? "और" : "More"}</span>
         </button>
       </nav>
 
