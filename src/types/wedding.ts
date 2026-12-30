@@ -34,6 +34,8 @@ export interface WeddingProfile {
   wedding_name: string;
   bride_name: string;
   groom_name: string;
+  bride_parents: string;
+  groom_parents: string;
   wedding_date: string;
   wedding_location: string;
   city: string;

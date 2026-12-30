@@ -41,6 +41,8 @@ function initSchema(db: DatabaseSync) {
       wedding_name TEXT NOT NULL,
       bride_name TEXT NOT NULL,
       groom_name TEXT NOT NULL,
+      bride_parents TEXT NOT NULL DEFAULT '',
+      groom_parents TEXT NOT NULL DEFAULT '',
       wedding_date TEXT NOT NULL,
       wedding_location TEXT NOT NULL,
       city TEXT NOT NULL,
@@ -328,6 +330,8 @@ function migrateSchema(db: DatabaseSync) {
 
   ensureColumn(db, "tasks", "wedding_id", "INTEGER NOT NULL DEFAULT 1");
   ensureColumn(db, "gallery", "wedding_id", "INTEGER NOT NULL DEFAULT 1");
+  ensureColumn(db, "wedding_profile", "bride_parents", "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, "wedding_profile", "groom_parents", "TEXT NOT NULL DEFAULT ''");
 }
 
 function seedInitialData(db: DatabaseSync) {
@@ -339,8 +343,8 @@ function seedInitialData(db: DatabaseSync) {
       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
     `);
 
-    insertUser.run("owner", hashPassword("Wedding@2027"), "Rajesh Mehta", "Wedding Owner", "+91 98201 11223", "Bride", "Father of the Bride", "What is the wedding city?", answerHash, 0, "en");
-    insertUser.run("admin", hashPassword("Family@2027"), "Vikram Kapoor", "Family Administrator", "+91 98112 33445", "Groom", "Brother of the Groom", "What is the wedding city?", answerHash, 0, "en");
+    insertUser.run("owner", hashPassword("Wedding@2027"), "Archit Mehta", "Wedding Owner", "+91 98201 11223", "Groom", "Groom", "What is the wedding city?", answerHash, 0, "en");
+    insertUser.run("admin", hashPassword("Family@2027"), "Trishla Mehta", "Family Administrator", "+91 98112 33445", "Groom", "Mother of the Groom", "What is the wedding city?", answerHash, 0, "en");
     insertUser.run("dada", hashPassword("Elder@2027"), "Shri Harishchandra Mehta", "Family Member", "+91 98201 99887", "Bride", "Grandfather (Dadaji)", "What is the wedding city?", answerHash, 1, "hi");
     insertUser.run("guest", hashPassword("Guest@2027"), "Dr. Arvind & Sunita Sharma", "Guest", "+91 98450 55667", "Both", "Family Friend", "What is the wedding city?", answerHash, 0, "en");
     insertUser.run("vendor", hashPassword("Vendor@2027"), "Royal Marigold Caterers", "Vendor", "+91 99280 44556", "Both", "Lead Catering Partner", "What is the wedding city?", answerHash, 0, "en");
@@ -356,8 +360,8 @@ function seedInitialData(db: DatabaseSync) {
 
 export function seedDemoWeddingContent(db: DatabaseSync, weddingId = 1) {
   db.prepare(`
-    INSERT OR REPLACE INTO wedding_profile (id, wedding_name, bride_name, groom_name, wedding_date, wedding_location, city, tradition_style, total_budget, is_demo)
-    VALUES (?, 'Mehta & Kapoor Wedding', 'Ananya Mehta', 'Aarav Kapoor', '2027-02-14', 'The Taj Lake Palace & City Courtyard', 'Udaipur, Rajasthan', 'North Indian Grand', 4500000, 1)
+    INSERT OR REPLACE INTO wedding_profile (id, wedding_name, bride_name, groom_name, bride_parents, groom_parents, wedding_date, wedding_location, city, tradition_style, total_budget, is_demo)
+    VALUES (?, 'Ostwal & Mehta Wedding', 'Shubhangi Ostwal', 'Archit Mehta', '', 'Late Rajesh Mehta & Trishla Mehta', '2027-02-14', 'The Taj Lake Palace & City Courtyard', 'Udaipur, Rajasthan', 'North Indian Grand', 4500000, 1)
   `).run(weddingId);
 
   const roomCount = db.prepare("SELECT COUNT(*) as count FROM rooms WHERE wedding_id = ?").get(weddingId) as { count: number };

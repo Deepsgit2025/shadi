@@ -25,13 +25,19 @@ export async function PATCH(request: Request) {
       ? body.preferredLang
       : session.preferredLang;
 
+  const fullName =
+    typeof body.fullName === "string" && body.fullName.trim()
+      ? body.fullName.trim()
+      : session.fullName;
+
   const db = getDb();
   db.prepare(
-    "UPDATE users SET simple_mode_default = ?, preferred_lang = ? WHERE id = ?"
-  ).run(simpleModeDefault ? 1 : 0, preferredLang, session.id);
+    "UPDATE users SET full_name = ?, simple_mode_default = ?, preferred_lang = ? WHERE id = ?"
+  ).run(fullName, simpleModeDefault ? 1 : 0, preferredLang, session.id);
 
   const updated = {
     ...session,
+    fullName,
     simpleModeDefault,
     preferredLang,
   };

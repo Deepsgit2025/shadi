@@ -5,6 +5,8 @@ CREATE TABLE IF NOT EXISTS wedding_profile (
   wedding_name TEXT NOT NULL,
   bride_name TEXT NOT NULL,
   groom_name TEXT NOT NULL,
+  bride_parents TEXT NOT NULL DEFAULT '',
+  groom_parents TEXT NOT NULL DEFAULT '',
   wedding_date TEXT NOT NULL,
   wedding_location TEXT NOT NULL,
   city TEXT NOT NULL,

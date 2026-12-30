@@ -474,14 +474,30 @@ export function SettingsSection({
   const [weddingName, setWeddingName] = useState(data.profile.wedding_name);
   const [brideName, setBrideName] = useState(data.profile.bride_name);
   const [groomName, setGroomName] = useState(data.profile.groom_name);
+  const [brideParents, setBrideParents] = useState(data.profile.bride_parents || "");
+  const [groomParents, setGroomParents] = useState(data.profile.groom_parents || "");
   const [weddingDate, setWeddingDate] = useState(data.profile.wedding_date);
   const [location, setLocation] = useState(data.profile.wedding_location);
   const [city, setCity] = useState(data.profile.city);
   const [budget, setBudget] = useState(String(data.profile.total_budget));
+  const [myFullName, setMyFullName] = useState(data.user.fullName);
   const [saving, setSaving] = useState(false);
 
   const canEdit = canManageOperations(data.user.role);
   const owner = isOwner(data.user.role);
+
+  async function saveMyProfile(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch("/api/auth/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fullName: myFullName }),
+    });
+    if (res.ok) {
+      onToast("Your profile name updated.");
+      onRefresh();
+    }
+  }
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -493,6 +509,8 @@ export function SettingsSection({
         wedding_name: weddingName,
         bride_name: brideName,
         groom_name: groomName,
+        bride_parents: brideParents,
+        groom_parents: groomParents,
         wedding_date: weddingDate,
         wedding_location: location,
         city,
@@ -593,6 +611,29 @@ export function SettingsSection({
         </div>
       </div>
 
+      {/* Your Personal Profile */}
+      <form
+        onSubmit={saveMyProfile}
+        className="bg-[#111111] border border-[#262626] rounded-2xl p-6 space-y-4"
+      >
+        <h3 className="font-serif text-xl text-white">Your Profile</h3>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <input
+            required
+            className="flex-1 min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
+            value={myFullName}
+            onChange={(e) => setMyFullName(e.target.value)}
+            placeholder="Your Full Name"
+          />
+          <button
+            type="submit"
+            className="min-h-[48px] px-6 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] cursor-pointer"
+          >
+            Update Name
+          </button>
+        </div>
+      </form>
+
       {/* Wedding Profile */}
       {canEdit && (
         <form
@@ -632,6 +673,28 @@ export function SettingsSection({
                 className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
                 value={groomName}
                 onChange={(e) => setGroomName(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-sm text-[#A1A1A1] mb-1">
+                Bride&apos;s Parents (Add Later)
+              </label>
+              <input
+                className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
+                placeholder="Father & Mother names"
+                value={brideParents}
+                onChange={(e) => setBrideParents(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-sm text-[#A1A1A1] mb-1">
+                Groom&apos;s Parents
+              </label>
+              <input
+                className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
+                placeholder="Father & Mother names"
+                value={groomParents}
+                onChange={(e) => setGroomParents(e.target.value)}
               />
             </div>
             <div>

@@ -6,7 +6,6 @@ import {
   Car,
   Copy,
   Download,
-  ExternalLink,
   FileText,
   Lock,
   MessageCircle,
@@ -150,11 +149,14 @@ export function WhatsAppSection({
   data: WorkspaceData;
   onToast: (msg: string) => void;
 }) {
+  const [broadcastMode, setBroadcastMode] = useState(true);
   const [guestId, setGuestId] = useState(data.guests[0]?.id?.toString() || "");
   const [templateType, setTemplateType] = useState<
-    "invite" | "event" | "room" | "directions" | "rsvp" | "announcement"
+    "invite" | "event" | "room" | "directions" | "rsvp" | "announcement" | "custom"
   >("invite");
   const [lang, setLang] = useState<"en" | "hi">("en");
+  const [customText, setCustomText] = useState("");
+  const [sentIds, setSentIds] = useState<number[]>([]);
   const [sendingApi, setSendingApi] = useState(false);
 
   const guest = data.guests.find((g) => g.id.toString() === guestId);
@@ -170,35 +172,48 @@ export function WhatsAppSection({
     `${data.profile.wedding_location}, ${data.profile.city}`
   )}`;
 
-  const templates: Record<typeof templateType, { en: string; hi: string }> = {
-    invite: {
-      en: `Namaste ${guest?.full_name || "Family"},\nYou are warmly invited to the ${data.profile.wedding_name} (${data.profile.bride_name} & ${data.profile.groom_name}) on ${data.profile.wedding_date} at ${data.profile.wedding_location}, ${data.profile.city}.\n\nView your personal invitation, Patrika & confirm RSVP:\n${uniqueGuestLink}`,
-      hi: `नमस्ते ${guest?.full_name || "परिवार"},\nआपको ${data.profile.wedding_name} (${data.profile.bride_name} और ${data.profile.groom_name}) में दिनांक ${data.profile.wedding_date} को ${data.profile.wedding_location}, ${data.profile.city} में सपरिवार पधारने का स्नेहभरा निमंत्रण है।\n\nअपना निमंत्रण और RSVP देखने के लिए लिंक खोलें:\n${uniqueGuestLink}`,
-    },
-    event: {
-      en: `Namaste ${guest?.full_name || "Family"},\nReminder for ${nextEvent?.title || "Wedding Ceremony"} on ${nextEvent?.event_date || data.profile.wedding_date} at ${nextEvent?.start_time || "10:00"} — Venue: ${nextEvent?.venue || data.profile.wedding_location}. Attire: ${nextEvent?.dress_code || "Traditional"}.`,
-      hi: `नमस्ते ${guest?.full_name || "परिवार"},\n${nextEvent?.hindi_title || nextEvent?.title || "कार्यक्रम"} का समय: ${nextEvent?.event_date || data.profile.wedding_date}, ${nextEvent?.start_time || "10:00"} बजे। स्थान: ${nextEvent?.venue || data.profile.wedding_location}।`,
-    },
-    room: {
-      en: `Namaste ${guest?.full_name || "Family"},\nYour stay details for ${data.profile.wedding_name}:\n${guest?.room_number ? `Hotel: ${guest.hotel_name}\nRoom Number: ${guest.room_number}` : "Room allocation will be shared shortly."}\nCheck details anytime: ${uniqueGuestLink}`,
-      hi: `नमस्ते ${guest?.full_name || "परिवार"},\nआपके ठहरने का विवरण:\n${guest?.room_number ? `होटल: ${guest.hotel_name}\nकमरा नंबर: ${guest.room_number}` : "कमरे की जानकारी शीघ्र ही साझा की जाएगी।"}\nलिंक: ${uniqueGuestLink}`,
-    },
-    directions: {
-      en: `Namaste ${guest?.full_name || "Family"},\nWedding Venue Location & Directions:\n${data.profile.wedding_location}, ${data.profile.city}\nGoogle Maps: ${mapsUrl}`,
-      hi: `नमस्ते ${guest?.full_name || "परिवार"},\nविवाह स्थल का पता और मैप लिंक:\n${data.profile.wedding_location}, ${data.profile.city}\nGoogle Maps: ${mapsUrl}`,
-    },
-    rsvp: {
-      en: `Namaste ${guest?.full_name || "Family"},\nKindly confirm your arrival & departure dates and meal preferences for ${data.profile.wedding_name} using your personal link:\n${uniqueGuestLink}`,
-      hi: `नमस्ते ${guest?.full_name || "परिवार"},\nकृपया अपने आने-जाने की तारीख और भोजन की पसंद इस लिंक पर दर्ज करें:\n${uniqueGuestLink}`,
-    },
-    announcement: {
-      en: `Family Update (${data.profile.wedding_name}):\n${latestAnnouncement?.title || "Update"}\n${latestAnnouncement?.message || ""}`,
-      hi: `परिवार सूचना (${data.profile.wedding_name}):\n${latestAnnouncement?.title || "सूचना"}\n${latestAnnouncement?.message || ""}`,
-    },
+  const getMessageForGuest = (targetGuest?: (typeof data.guests)[number]) => {
+    const gName = targetGuest?.full_name || "Family";
+    const gLink = targetGuest
+      ? `${origin}/invite/${inviteSlug}?guest=${encodeURIComponent(targetGuest.rsvp_token || "")}`
+      : `${origin}/invite/${inviteSlug}`;
+
+    if (templateType === "custom") {
+      return customText.replace("{guest_name}", gName) || `Namaste ${gName},`;
+    }
+
+    const templates: Record<Exclude<typeof templateType, "custom">, { en: string; hi: string }> = {
+      invite: {
+        en: `Namaste ${gName},\nYou are warmly invited to the ${data.profile.wedding_name} (${data.profile.bride_name} & ${data.profile.groom_name}) on ${data.profile.wedding_date} at ${data.profile.wedding_location}, ${data.profile.city}.\n\nView your personal invitation, Patrika & confirm RSVP:\n${gLink}`,
+        hi: `नमस्ते ${gName},\nआपको ${data.profile.wedding_name} (${data.profile.bride_name} और ${data.profile.groom_name}) में दिनांक ${data.profile.wedding_date} को ${data.profile.wedding_location}, ${data.profile.city} में सपरिवार पधारने का स्नेहभरा निमंत्रण है।\n\nअपना निमंत्रण और RSVP देखने के लिए लिंक खोलें:\n${gLink}`,
+      },
+      event: {
+        en: `Namaste ${gName},\nReminder for ${nextEvent?.title || "Wedding Ceremony"} on ${nextEvent?.event_date || data.profile.wedding_date} at ${nextEvent?.start_time || "10:00"} — Venue: ${nextEvent?.venue || data.profile.wedding_location}. Attire: ${nextEvent?.dress_code || "Traditional"}.`,
+        hi: `नमस्ते ${gName},\n${nextEvent?.hindi_title || nextEvent?.title || "कार्यक्रम"} का समय: ${nextEvent?.event_date || data.profile.wedding_date}, ${nextEvent?.start_time || "10:00"} बजे। स्थान: ${nextEvent?.venue || data.profile.wedding_location}।`,
+      },
+      room: {
+        en: `Namaste ${gName},\nYour stay details for ${data.profile.wedding_name}:\n${targetGuest?.room_number ? `Hotel: ${targetGuest.hotel_name}\nRoom Number: ${targetGuest.room_number}` : "Room allocation will be shared shortly."}\nCheck details anytime: ${gLink}`,
+        hi: `नमस्ते ${gName},\nआपके ठहरने का विवरण:\n${targetGuest?.room_number ? `होटल: ${targetGuest.hotel_name}\nकमरा नंबर: ${targetGuest.room_number}` : "कमरे की जानकारी शीघ्र ही साझा की जाएगी।"}\nलिंक: ${gLink}`,
+      },
+      directions: {
+        en: `Namaste ${gName},\nWedding Venue Location & Directions:\n${data.profile.wedding_location}, ${data.profile.city}\nGoogle Maps: ${mapsUrl}`,
+        hi: `नमस्ते ${gName},\nविवाह स्थल का पता और मैप लिंक:\n${data.profile.wedding_location}, ${data.profile.city}\nGoogle Maps: ${mapsUrl}`,
+      },
+      rsvp: {
+        en: `Namaste ${gName},\nKindly confirm your arrival & departure dates and meal preferences for ${data.profile.wedding_name} using your personal link:\n${gLink}`,
+        hi: `नमस्ते ${gName},\nकृपया अपने आने-जाने की तारीख और भोजन की पसंद इस लिंक पर दर्ज करें:\n${gLink}`,
+      },
+      announcement: {
+        en: `Family Update (${data.profile.wedding_name}):\n${latestAnnouncement?.title || "Update"}\n${latestAnnouncement?.message || ""}`,
+        hi: `परिवार सूचना (${data.profile.wedding_name}):\n${latestAnnouncement?.title || "सूचना"}\n${latestAnnouncement?.message || ""}`,
+      },
+    };
+    return templates[templateType][lang];
   };
 
-  const composedMessage = templates[templateType][lang];
+  const composedMessage = getMessageForGuest(guest);
   const cleanPhone = (guest?.phone || "").replace(/[^0-9]/g, "");
+  const guestsWithPhone = data.guests.filter((g) => g.phone && g.phone.replace(/[^0-9]/g, "").length >= 8);
 
   async function sendViaOfficialApi() {
     setSendingApi(true);
@@ -216,35 +231,97 @@ export function WhatsAppSection({
     }
   }
 
+  async function sendBroadcastViaApi() {
+    setSendingApi(true);
+    let okCount = 0;
+    for (const g of guestsWithPhone) {
+      const phone = g.phone.replace(/[^0-9]/g, "");
+      const res = await fetch("/api/whatsapp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, message: getMessageForGuest(g) }),
+      });
+      if (res.ok) {
+        okCount++;
+        setSentIds((prev) => [...prev, g.id]);
+      }
+    }
+    setSendingApi(false);
+    onToast(`Sent ${okCount} of ${guestsWithPhone.length} messages via Cloud API.`);
+  }
+
+  async function postToAnnouncements() {
+    const res = await fetch("/api/announcements", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Broadcast Message",
+        message: getMessageForGuest(undefined),
+        priority: "Normal",
+      }),
+    });
+    if (res.ok) {
+      onToast("Message also posted to Family Announcements.");
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-serif text-2xl sm:text-3xl text-white">
-          WhatsApp Communication Centre
-        </h2>
-        <p className="text-sm sm:text-base text-[#A1A1A1]">
-          {data.whatsappConfigured
-            ? "WhatsApp Business Cloud API connected + Click-to-Chat enabled"
-            : "Click-to-Chat mode active (opens WhatsApp directly with pre-filled text)"}
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="font-serif text-2xl sm:text-3xl text-white">
+            WhatsApp Communication Centre
+          </h2>
+          <p className="text-sm sm:text-base text-[#A1A1A1]">
+            {data.whatsappConfigured
+              ? "WhatsApp Business Cloud API connected + Click-to-Chat enabled"
+              : "Send personalised messages to one guest or broadcast to everyone"}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setBroadcastMode(true)}
+            className={`min-h-[44px] px-4 rounded-xl text-sm font-semibold border cursor-pointer ${
+              broadcastMode
+                ? "bg-white text-[#080808] border-white"
+                : "bg-[#171717] text-white border-[#2E2E2E]"
+            }`}
+          >
+            Send to Everyone
+          </button>
+          <button
+            type="button"
+            onClick={() => setBroadcastMode(false)}
+            className={`min-h-[44px] px-4 rounded-xl text-sm font-semibold border cursor-pointer ${
+              !broadcastMode
+                ? "bg-white text-[#080808] border-white"
+                : "bg-[#171717] text-white border-[#2E2E2E]"
+            }`}
+          >
+            Single Guest
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-[#111111] border border-[#262626] rounded-2xl p-6 space-y-4">
-          <div>
-            <label className="block text-sm text-[#A1A1A1] mb-1.5">Select Guest / Family</label>
-            <select
-              className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
-              value={guestId}
-              onChange={(e) => setGuestId(e.target.value)}
-            >
-              {data.guests.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.full_name} {g.phone ? `(${g.phone})` : "(No phone)"}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!broadcastMode && (
+            <div>
+              <label className="block text-sm text-[#A1A1A1] mb-1.5">Select Guest / Family</label>
+              <select
+                className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
+                value={guestId}
+                onChange={(e) => setGuestId(e.target.value)}
+              >
+                {data.guests.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.full_name} {g.phone ? `(${g.phone})` : "(No phone)"}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -262,6 +339,7 @@ export function WhatsAppSection({
                 <option value="directions">Venue Location &amp; Directions</option>
                 <option value="rsvp">RSVP Reminder</option>
                 <option value="announcement">Family Announcement</option>
+                <option value="custom">Write Custom Message</option>
               </select>
             </div>
             <div>
@@ -277,38 +355,77 @@ export function WhatsAppSection({
             </div>
           </div>
 
-          <div className="bg-[#171717] border border-[#262626] rounded-xl p-4 text-sm text-white whitespace-pre-line">
-            {composedMessage}
-          </div>
+          {templateType === "custom" ? (
+            <textarea
+              rows={5}
+              value={customText}
+              onChange={(e) => setCustomText(e.target.value)}
+              placeholder="Write any message for everyone... (Tip: use {guest_name} to auto-insert each guest's name)"
+              className="w-full bg-[#171717] border border-[#2E2E2E] rounded-xl p-4 text-sm text-white"
+            />
+          ) : (
+            <div className="bg-[#171717] border border-[#262626] rounded-xl p-4 text-sm text-white whitespace-pre-line">
+              {composedMessage}
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-3">
-            <a
-              href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(composedMessage)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="min-h-[48px] px-5 bg-white text-[#080808] font-semibold rounded-xl inline-flex items-center gap-2 hover:bg-[#E5E5E5]"
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>Open in WhatsApp</span>
-            </a>
-
-            {data.whatsappConfigured && (
-              <button
-                type="button"
-                disabled={sendingApi || !cleanPhone}
-                onClick={sendViaOfficialApi}
-                className="min-h-[48px] px-5 bg-[#171717] border border-[#2E2E2E] text-white rounded-xl inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                <Send className="w-4 h-4" />
-                <span>{sendingApi ? "Sending..." : "Send via Cloud API"}</span>
-              </button>
+            {!broadcastMode ? (
+              <>
+                <a
+                  href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(composedMessage)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-h-[48px] px-5 bg-white text-[#080808] font-semibold rounded-xl inline-flex items-center gap-2 hover:bg-[#E5E5E5]"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Open in WhatsApp</span>
+                </a>
+                {data.whatsappConfigured && (
+                  <button
+                    type="button"
+                    disabled={sendingApi || !cleanPhone}
+                    onClick={sendViaOfficialApi}
+                    className="min-h-[48px] px-5 bg-[#171717] border border-[#2E2E2E] text-white rounded-xl inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>{sendingApi ? "Sending..." : "Send via Cloud API"}</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                {data.whatsappConfigured && (
+                  <button
+                    type="button"
+                    disabled={sendingApi || guestsWithPhone.length === 0}
+                    onClick={sendBroadcastViaApi}
+                    className="min-h-[48px] px-5 bg-white text-[#080808] font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>
+                      {sendingApi
+                        ? "Sending to Everyone..."
+                        : `Send to All (${guestsWithPhone.length}) via API`}
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={postToAnnouncements}
+                  className="min-h-[48px] px-5 bg-[#171717] border border-[#2E2E2E] text-white rounded-xl inline-flex items-center gap-2 cursor-pointer hover:border-white"
+                >
+                  <Bell className="w-4 h-4" />
+                  <span>Post to Family Portal</span>
+                </button>
+              </>
             )}
 
             <button
               type="button"
               onClick={async () => {
                 await navigator.clipboard.writeText(composedMessage);
-                onToast("WhatsApp message copied.");
+                onToast("Message copied.");
               }}
               className="min-h-[48px] px-4 bg-[#171717] border border-[#2E2E2E] text-white rounded-xl inline-flex items-center gap-2 cursor-pointer"
             >
@@ -318,14 +435,23 @@ export function WhatsAppSection({
           </div>
         </div>
 
-        {/* Unique Guest RSVP Links */}
+        {/* Send to Everyone List OR Unique Links */}
         <div className="bg-[#111111] border border-[#262626] rounded-2xl p-6 space-y-4">
-          <h3 className="font-serif text-xl text-white">Unique Guest Invitation Links</h3>
+          <h3 className="font-serif text-xl text-white">
+            {broadcastMode
+              ? `Send to Everyone (${guestsWithPhone.length} Guests with Phone)`
+              : "Unique Guest Invitation Links"}
+          </h3>
           <p className="text-sm text-[#A1A1A1]">
-            Each guest has a private link showing their RSVP status, room, and transport.
+            {broadcastMode
+              ? `Sent ${sentIds.length} of ${guestsWithPhone.length} in this session.`
+              : "Each guest has a private link showing their RSVP status, room, and transport."}
           </p>
           <div className="space-y-2 max-h-80 overflow-y-auto">
             {data.guests.map((g) => {
+              const gPhone = g.phone.replace(/[^0-9]/g, "");
+              const gMsg = getMessageForGuest(g);
+              const isSent = sentIds.includes(g.id);
               const link = `${origin}/invite/${inviteSlug}?guest=${encodeURIComponent(
                 g.rsvp_token || ""
               )}`;
@@ -337,29 +463,36 @@ export function WhatsAppSection({
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-white truncate">{g.full_name}</p>
                     <p className="text-xs text-[#A1A1A1]">
-                      RSVP: {g.rsvp_status} {g.room_number ? `• Room ${g.room_number}` : ""}
+                      {g.phone || "No phone"} • RSVP: {g.rsvp_status}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    {gPhone && (
+                      <a
+                        href={`https://wa.me/${gPhone}?text=${encodeURIComponent(gMsg)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setSentIds((prev) => [...new Set([...prev, g.id])])}
+                        className={`min-h-[38px] px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 ${
+                          isSent
+                            ? "bg-[#111111] border border-[#2E2E2E] text-[#A1A1A1]"
+                            : "bg-white text-[#080808]"
+                        }`}
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>{isSent ? "Sent" : "Send"}</span>
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={async () => {
                         await navigator.clipboard.writeText(link);
                         onToast(`Copied unique link for ${g.full_name}`);
                       }}
-                      className="min-h-[38px] px-3 bg-[#111111] border border-[#2E2E2E] rounded-lg text-xs text-white cursor-pointer"
+                      className="min-h-[38px] px-2.5 bg-[#111111] border border-[#2E2E2E] rounded-lg text-xs text-white cursor-pointer"
                     >
-                      Copy Link
+                      Link
                     </button>
-                    <a
-                      href={link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="min-h-[38px] px-2.5 bg-[#111111] border border-[#2E2E2E] rounded-lg text-xs text-white inline-flex items-center"
-                      aria-label="Open guest link"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
                   </div>
                 </div>
               );

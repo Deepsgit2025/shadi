@@ -78,6 +78,19 @@ export default function DashboardSection({
             >
               {profile.bride_name} &amp; {profile.groom_name}
             </h2>
+            <div className="text-sm text-[#A1A1A1] space-y-0.5 pt-1">
+              {profile.groom_parents && (
+                <p>
+                  Groom&apos;s Parents: <span className="text-white">{profile.groom_parents}</span>
+                </p>
+              )}
+              <p>
+                Bride&apos;s Parents:{" "}
+                <span className="text-white">
+                  {profile.bride_parents || "To be added"}
+                </span>
+              </p>
+            </div>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-[#A1A1A1] text-base">
               <span className="inline-flex items-center gap-2 text-white">
                 <Calendar className="w-4 h-4 text-[#A1A1A1]" />
@@ -87,6 +100,15 @@ export default function DashboardSection({
                 <MapPin className="w-4 h-4 text-[#A1A1A1]" />
                 {profile.wedding_location}, {profile.city}
               </span>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate("settings")}
+                  className="text-sm text-white underline underline-offset-4 hover:text-[#A1A1A1] cursor-pointer"
+                >
+                  Edit Wedding &amp; Date
+                </button>
+              )}
             </div>
           </div>
 

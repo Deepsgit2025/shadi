@@ -20,19 +20,22 @@ export async function PATCH(request: Request) {
 
     db.prepare(
       `UPDATE wedding_profile SET
-        wedding_name = ?, bride_name = ?, groom_name = ?, wedding_date = ?,
-        wedding_location = ?, city = ?, tradition_style = ?, total_budget = ?,
+        wedding_name = ?, bride_name = ?, groom_name = ?, bride_parents = ?, groom_parents = ?,
+        wedding_date = ?, wedding_location = ?, city = ?, tradition_style = ?, total_budget = ?,
         is_demo = 0, updated_at = datetime('now')
-       WHERE id = 1`
+       WHERE id = ?`
     ).run(
       b.wedding_name ?? existing.wedding_name,
       b.bride_name ?? existing.bride_name,
       b.groom_name ?? existing.groom_name,
+      b.bride_parents !== undefined ? String(b.bride_parents) : existing.bride_parents,
+      b.groom_parents !== undefined ? String(b.groom_parents) : existing.groom_parents,
       b.wedding_date ?? existing.wedding_date,
       b.wedding_location ?? existing.wedding_location,
       b.city ?? existing.city,
       b.tradition_style ?? existing.tradition_style,
-      b.total_budget !== undefined ? Number(b.total_budget) : existing.total_budget
+      b.total_budget !== undefined ? Number(b.total_budget) : existing.total_budget,
+      session.weddingId || 1
     );
 
     return NextResponse.json({ ok: true });
