@@ -52,18 +52,10 @@ export function AddGuestModal({
   onSaved: (msg: string) => void;
 }) {
   const [fullName, setFullName] = useState("");
-  const [familyGroup, setFamilyGroup] = useState("");
-  const [side, setSide] = useState<"Bride" | "Groom" | "Both">("Bride");
-  const [category, setCategory] = useState<"Family" | "VIP" | "Friend" | "Elder">("Family");
+  const [familyGroup, setFamilyGroup] = useState("Mama Pariwar");
+  const [side, setSide] = useState<"Bride" | "Groom" | "Both">("Groom");
   const [phone, setPhone] = useState("");
-  const [city, setCity] = useState("Mumbai");
-  const [rsvpStatus, setRsvpStatus] = useState<"Confirmed" | "Pending" | "Declined">("Confirmed");
   const [guestCount, setGuestCount] = useState(2);
-  const [mealPreference, setMealPreference] = useState("Pure Veg");
-  const [elderCare, setElderCare] = useState(false);
-  const [arrivalDate, setArrivalDate] = useState("2027-02-12");
-  const [departureDate, setDepartureDate] = useState("2027-02-16");
-  const [specialReq, setSpecialReq] = useState("");
   const [roomId, setRoomId] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
@@ -81,16 +73,10 @@ export function AddGuestModal({
         full_name: fullName,
         family_group: familyGroup,
         side,
-        category,
+        category: "Family",
         phone,
-        city,
-        rsvp_status: rsvpStatus,
+        rsvp_status: "Confirmed",
         guest_count: guestCount,
-        meal_preference: mealPreference,
-        arrival_date: arrivalDate,
-        departure_date: departureDate,
-        special_requirements: specialReq,
-        elder_care_needed: elderCare,
         room_needed: Boolean(roomId),
         room_id: roomId ? Number(roomId) : null,
         force,
@@ -116,48 +102,19 @@ export function AddGuestModal({
           <input
             className={inputCls}
             required
-            placeholder="e.g. Shri Ramesh & Sunita Verma"
+            placeholder="e.g. Ramesh Ji & Family"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={labelCls}>Family Side</label>
-            <select
-              className={inputCls}
-              value={side}
-              onChange={(e) => setSide(e.target.value as "Bride" | "Groom" | "Both")}
-            >
-              <option value="Bride">Bride Side</option>
-              <option value="Groom">Groom Side</option>
-              <option value="Both">Both Families</option>
-            </select>
-          </div>
-          <div>
-            <label className={labelCls}>Category</label>
-            <select
-              className={inputCls}
-              value={category}
-              onChange={(e) =>
-                setCategory(e.target.value as "Family" | "VIP" | "Friend" | "Elder")
-              }
-            >
-              <option value="Family">Family</option>
-              <option value="Elder">Elder / Senior</option>
-              <option value="VIP">VIP</option>
-              <option value="Friend">Friend</option>
-            </select>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className={labelCls}>Number of Guests</label>
+            <label className={labelCls}>Total Guests</label>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setGuestCount((c) => Math.max(1, c - 1))}
-                className="min-h-[48px] min-w-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl text-xl text-white"
+                className="min-h-[48px] min-w-[44px] bg-[#171717] border border-[#2E2E2E] rounded-xl text-xl text-white"
               >
                 -
               </button>
@@ -165,135 +122,73 @@ export function AddGuestModal({
               <button
                 type="button"
                 onClick={() => setGuestCount((c) => c + 1)}
-                className="min-h-[48px] min-w-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl text-xl text-white"
+                className="min-h-[48px] min-w-[44px] bg-[#171717] border border-[#2E2E2E] rounded-xl text-xl text-white"
               >
                 +
               </button>
             </div>
           </div>
           <div>
-            <label className={labelCls}>RSVP Status</label>
-            <select
-              className={inputCls}
-              value={rsvpStatus}
-              onChange={(e) =>
-                setRsvpStatus(e.target.value as "Confirmed" | "Pending" | "Declined")
-              }
-            >
-              <option value="Confirmed">Confirmed</option>
-              <option value="Pending">Pending</option>
-              <option value="Declined">Declined</option>
-            </select>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className={labelCls}>Meal Preference</label>
-            <select
-              className={inputCls}
-              value={mealPreference}
-              onChange={(e) => setMealPreference(e.target.value)}
-            >
-              <option value="Pure Veg">Pure Veg</option>
-              <option value="Jain">Jain (No Onion/Garlic)</option>
-              <option value="Veg & Non-Veg">Veg &amp; Non-Veg</option>
-              <option value="Vegan">Vegan</option>
-            </select>
-          </div>
-          <div>
-            <label className={labelCls}>City</label>
-            <select
-              className={inputCls}
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-            >
-              <option value="Mumbai">Mumbai</option>
-              <option value="New Delhi">New Delhi</option>
-              <option value="Jaipur">Jaipur</option>
-              <option value="Udaipur">Udaipur</option>
-              <option value="Bengaluru">Bengaluru</option>
-              <option value="Ahmedabad">Ahmedabad</option>
-              <option value="Pune">Pune</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
             <label className={labelCls}>Phone Number</label>
             <input
+              type="tel"
               className={inputCls}
               placeholder="+91 98..."
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />
           </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={labelCls}>Family Group</label>
-            <input
+            <label className={labelCls}>From Which Side</label>
+            <select
               className={inputCls}
-              placeholder="e.g. Mama Ji Family"
+              value={side}
+              onChange={(e) => setSide(e.target.value as "Bride" | "Groom" | "Both")}
+            >
+              <option value="Groom">Groom Side (Archit)</option>
+              <option value="Bride">Bride Side (Shubhangi)</option>
+              <option value="Both">Both Sides</option>
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Pariwar / Family</label>
+            <select
+              className={inputCls}
               value={familyGroup}
               onChange={(e) => setFamilyGroup(e.target.value)}
-            />
+            >
+              <option value="Mama Pariwar">Mama Pariwar</option>
+              <option value="Bua Pariwar">Bua Pariwar</option>
+              <option value="Chacha Pariwar">Chacha Pariwar</option>
+              <option value="Tau Pariwar">Tau Pariwar</option>
+              <option value="Mausi Pariwar">Mausi Pariwar</option>
+              <option value="Nana-Nani Pariwar">Nana-Nani Pariwar</option>
+              <option value="Dada-Dadi Pariwar">Dada-Dadi Pariwar</option>
+              <option value="Jija-Didi Pariwar">Jija-Didi Pariwar</option>
+              <option value="Friends">Friends</option>
+              <option value="Other">Other</option>
+            </select>
           </div>
         </div>
-        <div>
-          <label className={labelCls}>Assign Room (Optional)</label>
-          <select
-            className={inputCls}
-            value={roomId}
-            onChange={(e) => setRoomId(e.target.value)}
-          >
-            <option value="">No room assigned yet</option>
-            {rooms.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.hotel_name} — Room {r.room_number} ({r.floor}
-                {r.elder_accessible ? ", Elder-Friendly" : ""})
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {rooms.length > 0 && (
           <div>
-            <label className={labelCls}>Arrival Date</label>
-            <input
-              type="date"
+            <label className={labelCls}>Assign Room (Optional)</label>
+            <select
               className={inputCls}
-              value={arrivalDate}
-              onChange={(e) => setArrivalDate(e.target.value)}
-            />
+              value={roomId}
+              onChange={(e) => setRoomId(e.target.value)}
+            >
+              <option value="">No room assigned yet</option>
+              {rooms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.hotel_name} — Room {r.room_number}
+                </option>
+              ))}
+            </select>
           </div>
-          <div>
-            <label className={labelCls}>Departure Date</label>
-            <input
-              type="date"
-              className={inputCls}
-              value={departureDate}
-              onChange={(e) => setDepartureDate(e.target.value)}
-            />
-          </div>
-        </div>
-        <div>
-          <label className={labelCls}>Special Requirements (Optional)</label>
-          <input
-            className={inputCls}
-            placeholder="e.g. Wheelchair, Airport Pickup, Low-spice meal"
-            value={specialReq}
-            onChange={(e) => setSpecialReq(e.target.value)}
-          />
-        </div>
-        <label className="flex items-center gap-3 min-h-[44px] cursor-pointer">
-          <input
-            type="checkbox"
-            checked={elderCare}
-            onChange={(e) => setElderCare(e.target.checked)}
-            className="w-5 h-5 accent-white"
-          />
-          <span className="text-base text-white">
-            Requires Elder Care / Ground-Floor Comfort
-          </span>
-        </label>
+        )}
         {err && <p className="text-sm text-white border border-white/40 p-3 rounded-xl">{err}</p>}
         {dupWarning ? (
           <button

@@ -308,8 +308,7 @@ export function GuestsSection({
                 {isExpanded && (
                   <div className="px-4 pb-4 pt-2 border-t border-[#262626] space-y-3 bg-[#141414]">
                     <p className="text-sm text-[#A1A1A1]">
-                      {guest.side} Side • {guest.category} • {guest.guest_count} Guests
-                      {guest.city ? ` • ${guest.city}` : ""}
+                      {guest.side} Side{guest.family_group ? ` • ${guest.family_group}` : ""} • {guest.guest_count} Guests
                     </p>
 
                     <div className="flex flex-wrap gap-2">
@@ -416,70 +415,107 @@ export function GuestsSection({
         </div>
       )}
 
-      {/* Edit Guest Modal */}
+      {/* Edit Guest Modal (Only Name, Total Guests, Phone, Side, Pariwar) */}
       {editingGuest && (
         <ModalFrame title={`Edit ${editingGuest.full_name}`} onClose={() => setEditingGuest(null)}>
           <form onSubmit={saveEditGuest} className="space-y-4">
-            <input
-              required
-              className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
-              value={editingGuest.full_name}
-              onChange={(e) => setEditingGuest({ ...editingGuest, full_name: e.target.value })}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <select
-                className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
-                value={editingGuest.rsvp_status}
-                onChange={(e) =>
-                  setEditingGuest({
-                    ...editingGuest,
-                    rsvp_status: e.target.value as Guest["rsvp_status"],
-                  })
-                }
-              >
-                <option value="Confirmed">Confirmed</option>
-                <option value="Pending">Pending</option>
-                <option value="Declined">Declined</option>
-              </select>
+            <div>
+              <label className="block text-sm text-[#A1A1A1] mb-1">Guest / Family Name</label>
               <input
-                type="number"
-                min={1}
+                required
                 className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
-                value={editingGuest.guest_count}
-                onChange={(e) =>
-                  setEditingGuest({ ...editingGuest, guest_count: Number(e.target.value) })
-                }
+                value={editingGuest.full_name}
+                onChange={(e) => setEditingGuest({ ...editingGuest, full_name: e.target.value })}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <input
-                type="date"
-                className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
-                value={editingGuest.arrival_date || ""}
-                onChange={(e) =>
-                  setEditingGuest({ ...editingGuest, arrival_date: e.target.value })
-                }
-              />
-              <input
-                type="date"
-                className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
-                value={editingGuest.departure_date || ""}
-                onChange={(e) =>
-                  setEditingGuest({ ...editingGuest, departure_date: e.target.value })
-                }
-              />
+              <div>
+                <label className="block text-sm text-[#A1A1A1] mb-1">Total Guests</label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingGuest({
+                        ...editingGuest,
+                        guest_count: Math.max(1, editingGuest.guest_count - 1),
+                      })
+                    }
+                    className="min-h-[48px] min-w-[44px] bg-[#171717] border border-[#2E2E2E] rounded-xl text-lg text-white"
+                  >
+                    -
+                  </button>
+                  <span className="flex-1 text-center text-lg font-semibold text-white">
+                    {editingGuest.guest_count}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingGuest({
+                        ...editingGuest,
+                        guest_count: editingGuest.guest_count + 1,
+                      })
+                    }
+                    className="min-h-[48px] min-w-[44px] bg-[#171717] border border-[#2E2E2E] rounded-xl text-lg text-white"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm text-[#A1A1A1] mb-1">Phone Number</label>
+                <input
+                  type="tel"
+                  placeholder="+91 98..."
+                  className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
+                  value={editingGuest.phone || ""}
+                  onChange={(e) => setEditingGuest({ ...editingGuest, phone: e.target.value })}
+                />
+              </div>
             </div>
-            <input
-              placeholder="Special Requirements"
-              className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
-              value={editingGuest.special_requirements || ""}
-              onChange={(e) =>
-                setEditingGuest({ ...editingGuest, special_requirements: e.target.value })
-              }
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm text-[#A1A1A1] mb-1">From Which Side</label>
+                <select
+                  className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
+                  value={editingGuest.side}
+                  onChange={(e) =>
+                    setEditingGuest({
+                      ...editingGuest,
+                      side: e.target.value as Guest["side"],
+                    })
+                  }
+                >
+                  <option value="Bride">Bride Side (Shubhangi)</option>
+                  <option value="Groom">Groom Side (Archit)</option>
+                  <option value="Both">Both Sides</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm text-[#A1A1A1] mb-1">Pariwar / Family</label>
+                <select
+                  className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-white"
+                  value={editingGuest.family_group || ""}
+                  onChange={(e) =>
+                    setEditingGuest({ ...editingGuest, family_group: e.target.value })
+                  }
+                >
+                  <option value="">Select Pariwar</option>
+                  <option value="Mama Pariwar">Mama Pariwar</option>
+                  <option value="Bua Pariwar">Bua Pariwar</option>
+                  <option value="Chacha Pariwar">Chacha Pariwar</option>
+                  <option value="Tau Pariwar">Tau Pariwar</option>
+                  <option value="Mausi Pariwar">Mausi Pariwar</option>
+                  <option value="Nana-Nani Pariwar">Nana-Nani Pariwar</option>
+                  <option value="Dada-Dadi Pariwar">Dada-Dadi Pariwar</option>
+                  <option value="Jija-Didi Pariwar">Jija-Didi Pariwar</option>
+                  <option value="Friends">Friends</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
             <button
               type="submit"
-              className="w-full min-h-[52px] bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5]"
+              className="w-full min-h-[52px] bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] cursor-pointer"
             >
               Save Changes
             </button>
