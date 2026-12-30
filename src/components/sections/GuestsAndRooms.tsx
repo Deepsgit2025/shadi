@@ -2,12 +2,10 @@
 
 import React, { useState } from "react";
 import {
-  ArrowRightLeft,
   BedDouble,
   Check,
   ChevronDown,
   ChevronUp,
-  Download,
   Edit3,
   MessageCircle,
   Phone,
@@ -574,7 +572,6 @@ export function RoomsSection({
   const [expandedRoomId, setExpandedRoomId] = useState<number | null>(null);
   const [moveGuest, setMoveGuest] = useState<Guest | null>(null);
   const [targetRoomId, setTargetRoomId] = useState("");
-  const [groupByFamily, setGroupByFamily] = useState(false);
   const [statusFilter, setStatusFilter] = useState("All");
 
   const [hotelName, setHotelName] = useState("Taj Lake Palace");
@@ -642,100 +639,41 @@ export function RoomsSection({
     }
   }
 
-  function downloadAllocationCsv() {
-    const rows = data.rooms.map((r) => {
-      const occ = data.guests
-        .filter((g) => g.room_id === r.id)
-        .map((g) => `${g.full_name} (${g.guest_count})`)
-        .join("; ");
-      return [
-        r.hotel_name,
-        r.room_number,
-        r.room_type,
-        r.beds_count,
-        r.capacity,
-        r.status,
-        r.payment_status,
-        occ || "Vacant",
-      ];
-    });
-    const csv = [
-      ["Hotel", "Room", "Category", "Beds", "Max Occupancy", "Status", "Payment", "Assigned Guests"].join(","),
-      ...rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")),
-    ].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "room-allocation-list.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-    onToast("Room allocation list downloaded.");
-  }
-
   return (
-    <div className="space-y-3">
-      {/* Compact Single-Line Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-baseline gap-2 min-w-0">
-          <h2 className="font-serif text-xl sm:text-2xl text-white truncate">Rooms</h2>
-          <span className="text-xs sm:text-sm text-[#A1A1A1] shrink-0">
-            ({occupiedRooms + reservedRooms}/{data.rooms.length})
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {canEdit && (
-            <>
-              <button
-                type="button"
-                onClick={() => onAssignRoom()}
-                className="min-h-[40px] px-3 bg-[#171717] text-white border border-[#2E2E2E] rounded-xl hover:bg-[#222222] inline-flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer"
-              >
-                <UserCheck className="w-4 h-4" />
-                <span>Assign</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setAddOpen(true)}
-                className="min-h-[40px] px-3.5 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-1 text-sm cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add</span>
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Compact Single-Line Filter Bar */}
+    <div className="space-y-2.5">
+      {/* Single-Line Toolbar: Filter Dropdown + Assign Room + Add Room */}
       <div className="flex items-center gap-2">
         <select
           aria-label="Filter rooms"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="flex-1 min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-3 text-xs sm:text-sm text-white"
+          className="flex-1 min-w-0 min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-3 text-xs sm:text-sm text-white"
         >
           <option value="All">All Rooms ({data.rooms.length})</option>
           <option value="Available">Vacant ({availableRooms})</option>
           <option value="Reserved">Reserved ({reservedRooms})</option>
           <option value="Occupied">Occupied ({occupiedRooms})</option>
         </select>
-        <button
-          type="button"
-          onClick={() => setGroupByFamily((v) => !v)}
-          className="min-h-[42px] px-3 rounded-xl text-xs sm:text-sm bg-[#111111] border border-[#262626] text-white shrink-0 cursor-pointer"
-        >
-          {groupByFamily ? "By Room" : "By Family"}
-        </button>
-        <button
-          type="button"
-          onClick={downloadAllocationCsv}
-          className="min-h-[42px] px-3 rounded-xl text-xs sm:text-sm bg-[#111111] border border-[#262626] text-white inline-flex items-center gap-1 shrink-0 cursor-pointer"
-          title="Download Allocation CSV"
-        >
-          <Download className="w-4 h-4" />
-          <span className="hidden sm:inline">CSV</span>
-        </button>
+        {canEdit && (
+          <>
+            <button
+              type="button"
+              onClick={() => onAssignRoom()}
+              className="min-h-[42px] px-3 bg-[#171717] text-white border border-[#2E2E2E] rounded-xl hover:bg-[#222222] inline-flex items-center gap-1 text-xs sm:text-sm shrink-0 cursor-pointer"
+            >
+              <UserCheck className="w-4 h-4" />
+              <span>Assign Room</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              className="min-h-[42px] px-3 bg-white text-[#080808] font-semibold rounded-xl hover:bg-[#E5E5E5] inline-flex items-center gap-1 text-xs sm:text-sm shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Room</span>
+            </button>
+          </>
+        )}
       </div>
 
       {data.rooms.length === 0 ? (
@@ -751,37 +689,6 @@ export function RoomsSection({
               <span>Add First Room</span>
             </button>
           )}
-        </div>
-      ) : groupByFamily ? (
-        <div className="space-y-1.5">
-          {data.guests
-            .filter((g) => g.room_needed === 1 || g.room_id)
-            .map((g) => (
-              <div
-                key={g.id}
-                className="bg-[#111111] border border-[#262626] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-white truncate">{g.full_name}</p>
-                  <p className="text-xs text-[#A1A1A1] truncate">
-                    {g.room_number ? `${g.hotel_name} #${g.room_number}` : "No room"}
-                  </p>
-                </div>
-                {canEdit && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMoveGuest(g);
-                      setTargetRoomId(data.rooms[0]?.id?.toString() || "");
-                    }}
-                    className="min-h-[38px] px-3 bg-[#171717] border border-[#2E2E2E] rounded-lg text-xs text-white inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                  >
-                    <ArrowRightLeft className="w-3.5 h-3.5" />
-                    <span>{g.room_id ? "Move" : "Assign"}</span>
-                  </button>
-                )}
-              </div>
-            ))}
         </div>
       ) : (
         <div className="space-y-1.5">
