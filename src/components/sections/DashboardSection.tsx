@@ -123,68 +123,60 @@ export default function DashboardSection({
           </div>
         </div>
 
-        {/* 3 Essential Key Metrics (Clean, Uncrowded) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6 pt-6 border-t border-[#262626]">
+        {/* 3 Essential Key Metrics (Clean, Phone-First) */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-5 pt-5 border-t border-[#262626]">
           <button
             type="button"
             onClick={() => onNavigate("guests")}
-            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-5 text-left transition-colors cursor-pointer"
+            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-3 sm:p-5 text-left transition-colors cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[#A1A1A1] mb-2">
-              <span className={simpleMode ? "text-base font-medium" : "text-sm"}>
-                {t.totalGuests}
-              </span>
-              <Users className="w-5 h-5" />
+            <div className="flex items-center justify-between text-[#A1A1A1] mb-1">
+              <span className="text-xs sm:text-sm truncate">{t.totalGuests}</span>
+              <Users className="w-4 h-4 shrink-0 hidden sm:block" />
             </div>
-            <p className="text-2xl sm:text-3xl font-semibold text-white">
+            <p className="text-xl sm:text-3xl font-semibold text-white">
               {totalGuests}
             </p>
-            <p className="text-sm text-[#A1A1A1] mt-1">
-              {confirmedGuests} {lang === "hi" ? "पुष्ट (Confirmed)" : "Confirmed"}
+            <p className="text-[11px] sm:text-sm text-[#A1A1A1] mt-0.5 truncate">
+              {confirmedGuests} {lang === "hi" ? "पुष्ट" : "Confirmed"}
             </p>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate("rooms")}
-            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-5 text-left transition-colors cursor-pointer"
+            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-3 sm:p-5 text-left transition-colors cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[#A1A1A1] mb-2">
-              <span className={simpleMode ? "text-base font-medium" : "text-sm"}>
-                {t.roomsBooked}
-              </span>
-              <BedDouble className="w-5 h-5" />
+            <div className="flex items-center justify-between text-[#A1A1A1] mb-1">
+              <span className="text-xs sm:text-sm truncate">{t.roomsBooked}</span>
+              <BedDouble className="w-4 h-4 shrink-0 hidden sm:block" />
             </div>
-            <p className="text-2xl sm:text-3xl font-semibold text-white">
-              {summary.roomSummary.booked_rooms} / {summary.roomSummary.total_rooms}
+            <p className="text-xl sm:text-3xl font-semibold text-white">
+              {summary.roomSummary.booked_rooms}/{summary.roomSummary.total_rooms}
             </p>
-            <p className="text-sm text-[#A1A1A1] mt-1">
-              {lang === "hi" ? "कमरे आरक्षित" : "Rooms Reserved / Occupied"}
+            <p className="text-[11px] sm:text-sm text-[#A1A1A1] mt-0.5 truncate">
+              {lang === "hi" ? "आरक्षित" : "Booked"}
             </p>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate("events")}
-            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-5 text-left transition-colors cursor-pointer"
+            className="bg-[#171717] hover:bg-[#1E1E1E] border border-[#262626] rounded-xl p-3 sm:p-5 text-left transition-colors cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[#A1A1A1] mb-2">
-              <span className={simpleMode ? "text-base font-medium" : "text-sm"}>
-                {t.upcomingEvent}
-              </span>
-              <Calendar className="w-5 h-5" />
+            <div className="flex items-center justify-between text-[#A1A1A1] mb-1">
+              <span className="text-xs sm:text-sm truncate">{t.upcomingEvent}</span>
+              <Calendar className="w-4 h-4 shrink-0 hidden sm:block" />
             </div>
-            <p className="text-xl sm:text-2xl font-semibold text-white truncate">
+            <p className="text-base sm:text-2xl font-semibold text-white truncate">
               {upcomingEvent
                 ? lang === "hi" && upcomingEvent.hindi_title
                   ? upcomingEvent.hindi_title
                   : upcomingEvent.title
-                : "No events"}
+                : "None"}
             </p>
-            <p className="text-sm text-[#A1A1A1] mt-1 truncate">
-              {upcomingEvent
-                ? `${upcomingEvent.event_date} • ${upcomingEvent.start_time}`
-                : ""}
+            <p className="text-[11px] sm:text-sm text-[#A1A1A1] mt-0.5 truncate">
+              {upcomingEvent ? upcomingEvent.event_date : "Add event"}
             </p>
           </button>
         </div>

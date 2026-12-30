@@ -1,19 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, User } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Lock, User } from "lucide-react";
 
 interface LoginViewProps {
   onSuccess: () => void;
 }
-
-const DEMO_ACCOUNTS = [
-  { label: "Wedding Owner (Rajesh Mehta)", username: "owner", pass: "Wedding@2027" },
-  { label: "Family Admin (Vikram Kapoor)", username: "admin", pass: "Family@2027" },
-  { label: "Elder Simple Mode (Dadaji • हिंदी)", username: "dada", pass: "Elder@2027" },
-  { label: "Guest View (Dr. Sharma)", username: "guest", pass: "Guest@2027" },
-  { label: "Vendor View (Royal Marigold)", username: "vendor", pass: "Vendor@2027" },
-];
 
 export default function LoginView({ onSuccess }: LoginViewProps) {
   const [username, setUsername] = useState("");
@@ -100,16 +92,13 @@ export default function LoginView({ onSuccess }: LoginViewProps) {
   return (
     <div className="min-h-screen bg-[#080808] text-white flex flex-col justify-center items-center px-4 py-10">
       <div className="w-full max-w-md">
-        {/* Luxury Brand Header */}
+        {/* Minimal Brand Header */}
         <div className="text-center mb-8">
-          <p className="text-xs uppercase tracking-[0.35em] text-[#A1A1A1] mb-3">
-            Family Wedding Operations
-          </p>
-          <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-white">
+          <h1 className="font-serif text-4xl font-semibold tracking-tight text-white">
             VIVAH
           </h1>
-          <p className="text-base text-[#A1A1A1] mt-2">
-            Private Family &amp; Coordinator Portal
+          <p className="text-sm text-[#A1A1A1] mt-1">
+            Ostwal &amp; Mehta Wedding
           </p>
         </div>
 
@@ -279,9 +268,6 @@ export default function LoginView({ onSuccess }: LoginViewProps) {
                       Security Question
                     </p>
                     <p className="text-base text-white mt-1">{securityQuestion}</p>
-                    <p className="text-xs text-[#737373] mt-1">
-                      Demo hint: udaipur
-                    </p>
                   </div>
                   <input
                     type="text"
@@ -315,37 +301,6 @@ export default function LoginView({ onSuccess }: LoginViewProps) {
               )}
             </div>
           )}
-
-          {/* Demo Role Quick Fill */}
-          <div className="mt-7 pt-6 border-t border-[#262626]">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-[#A1A1A1] mb-3">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Demo Family Accounts (1-Click Fill)</span>
-            </div>
-            <select
-              aria-label="Choose a demo role to fill credentials"
-              defaultValue=""
-              onChange={(e) => {
-                const chosen = DEMO_ACCOUNTS.find((a) => a.username === e.target.value);
-                if (chosen) {
-                  setUsername(chosen.username);
-                  setPassword(chosen.pass);
-                  setForgotOpen(false);
-                  setError("");
-                }
-              }}
-              className="w-full min-h-[48px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-sm sm:text-base text-white focus:outline-none focus:border-white cursor-pointer"
-            >
-              <option value="" disabled>
-                Select a role to test...
-              </option>
-              {DEMO_ACCOUNTS.map((acc) => (
-                <option key={acc.username} value={acc.username}>
-                  {acc.label}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
       </div>
     </div>

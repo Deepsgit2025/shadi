@@ -435,9 +435,9 @@ export function AddEventModal({
   const [eventDate, setEventDate] = useState("2027-02-13");
   const [startTime, setStartTime] = useState("10:30");
   const [endTime, setEndTime] = useState("13:00");
-  const [venue, setVenue] = useState("Courtyard Terrace");
+  const [venue, setVenue] = useState("");
   const [dressCode, setDressCode] = useState("Yellow & Ivory");
-  const [coordinator, setCoordinator] = useState("Meera Mehta");
+  const [coordinator, setCoordinator] = useState("Archit Mehta");
   const [saving, setSaving] = useState(false);
 
   function handleSelectTemplate(key: string) {
@@ -849,7 +849,7 @@ export function AddExpenseModal({
   const [amount, setAmount] = useState("");
   const [paymentStatus, setPaymentStatus] = useState<"Paid" | "Advance" | "Pending">("Paid");
   const [paymentMethod, setPaymentMethod] = useState("UPI");
-  const [paidBy, setPaidBy] = useState("Rajesh Mehta");
+  const [paidBy, setPaidBy] = useState("Archit Mehta");
   const [expenseDate, setExpenseDate] = useState(new Date().toISOString().slice(0, 10));
   const [saving, setSaving] = useState(false);
 

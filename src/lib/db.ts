@@ -347,24 +347,48 @@ function migrateSchema(db: DatabaseSync) {
 function seedInitialData(db: DatabaseSync) {
   const userCount = db.prepare("SELECT COUNT(*) as count FROM users").get() as { count: number };
   if (userCount.count === 0) {
-    const answerHash = hashPassword("udaipur");
+    const answerHash = hashPassword("mehta");
     const insertUser = db.prepare(`
       INSERT INTO users (wedding_id, username, password_hash, full_name, role, phone, side, relation, security_question, security_answer_hash, simple_mode_default, preferred_lang, is_demo)
-      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
     `);
 
-    insertUser.run("owner", hashPassword("Wedding@2027"), "Archit Mehta", "Wedding Owner", "+91 98201 11223", "Groom", "Groom", "What is the wedding city?", answerHash, 0, "en");
-    insertUser.run("admin", hashPassword("Family@2027"), "Trishla Mehta", "Family Administrator", "+91 98112 33445", "Groom", "Mother of the Groom", "What is the wedding city?", answerHash, 0, "en");
-    insertUser.run("dada", hashPassword("Elder@2027"), "Shri Harishchandra Mehta", "Family Member", "+91 98201 99887", "Bride", "Grandfather (Dadaji)", "What is the wedding city?", answerHash, 1, "hi");
-    insertUser.run("guest", hashPassword("Guest@2027"), "Dr. Arvind & Sunita Sharma", "Guest", "+91 98450 55667", "Both", "Family Friend", "What is the wedding city?", answerHash, 0, "en");
-    insertUser.run("vendor", hashPassword("Vendor@2027"), "Royal Marigold Caterers", "Vendor", "+91 99280 44556", "Both", "Lead Catering Partner", "What is the wedding city?", answerHash, 0, "en");
+    insertUser.run("owner", hashPassword("Wedding@2027"), "Archit Mehta", "Wedding Owner", "", "Groom", "Groom", "What is the groom family surname?", answerHash, 0, "en");
+    insertUser.run("admin", hashPassword("Family@2027"), "Trishla Mehta", "Family Administrator", "", "Groom", "Mother of the Groom", "What is the groom family surname?", answerHash, 0, "en");
   }
 
   const profileCount = db.prepare("SELECT COUNT(*) as count FROM wedding_profile").get() as { count: number };
   if (profileCount.count === 0) {
-    seedDemoWeddingContent(db, 1);
-  } else {
-    seedPhase2Extras(db, 1);
+    db.prepare(`
+      INSERT OR REPLACE INTO wedding_profile (id, wedding_name, bride_name, groom_name, bride_parents, groom_parents, wedding_date, wedding_location, city, tradition_style, total_budget, is_demo)
+      VALUES (1, 'Ostwal & Mehta Wedding', 'Shubhangi Ostwal', 'Archit Mehta', '', 'Late Rajesh Mehta & Trishla Mehta', '2027-02-14', 'Venue To Be Decided', '', 'North Indian Grand', 0, 0)
+    `).run();
+
+    // Seed clean 10-category budget structure (0 estimated until user sets it)
+    const cats = [
+      "Venue",
+      "Food",
+      "Decoration",
+      "Clothing",
+      "Jewellery",
+      "Photography",
+      "Accommodation",
+      "Transportation",
+      "Gifts",
+      "Miscellaneous",
+    ];
+    const catStmt = db.prepare(
+      "INSERT OR IGNORE INTO budget_categories (wedding_id, category, estimated_amount, is_demo) VALUES (1, ?, 0, 0)"
+    );
+    for (const cat of cats) {
+      catStmt.run(cat);
+    }
+
+    // Seed default digital invitation template (no dummy names)
+    db.prepare(`
+      INSERT INTO invitations (wedding_id, title, style, language, patrika_pdf_url, image_url, message_template, share_slug, is_demo)
+      VALUES (1, 'Wedding Invitation', 'Traditional', 'en', '', '', 'With the blessings of Late Rajesh Mehta & Trishla Mehta, we warmly invite {guest_name} to the wedding of Shubhangi Ostwal & Archit Mehta.', 'shubhangi-archit-wedding', 0)
+    `).run();
   }
 }
 

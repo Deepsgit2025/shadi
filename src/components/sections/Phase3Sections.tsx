@@ -160,7 +160,7 @@ export function WhatsAppSection({
   const [sendingApi, setSendingApi] = useState(false);
 
   const guest = data.guests.find((g) => g.id.toString() === guestId);
-  const inviteSlug = data.invitations[0]?.share_slug || "mehta-kapoor-royal";
+  const inviteSlug = data.invitations[0]?.share_slug || "shubhangi-archit-wedding";
   const origin = typeof window !== "undefined" ? window.location.origin : "";
 
   const nextEvent = data.events.find((e) => e.is_enabled === 1);
