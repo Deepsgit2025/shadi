@@ -65,7 +65,7 @@ export default function DashboardSection({
   return (
     <div className="space-y-6">
       {/* Top Wedding Hero Banner */}
-      <section className="bg-[#111111] border border-[#262626] rounded-2xl p-6 sm:p-8">
+      <section className="bg-[#111111] border border-[#262626] rounded-2xl p-4 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="space-y-2">
             <p className="text-xs uppercase tracking-[0.25em] text-[#A1A1A1]">
@@ -192,45 +192,45 @@ export default function DashboardSection({
 
       {/* Quick Actions Area */}
       {canEdit && (
-        <section className="bg-[#111111] border border-[#262626] rounded-2xl p-6">
+        <section className="bg-[#111111] border border-[#262626] rounded-2xl p-4 sm:p-6">
           <h3
             className={`font-serif text-white mb-4 ${
-              simpleMode ? "text-2xl" : "text-xl"
+              simpleMode ? "text-xl sm:text-2xl" : "text-lg sm:text-xl"
             }`}
           >
             {t.quickActions}
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => onQuickAction("guest")}
-              className="min-h-[56px] bg-white text-[#080808] hover:bg-[#E5E5E5] rounded-xl px-4 py-3 font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[52px] bg-white text-[#080808] hover:bg-[#E5E5E5] rounded-xl px-2.5 sm:px-4 py-2.5 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
             >
-              <UserPlus className="w-5 h-5 shrink-0" />
+              <UserPlus className="w-4 h-4 shrink-0" />
               <span>{t.addGuest}</span>
             </button>
             <button
               type="button"
               onClick={() => onQuickAction("room")}
-              className="min-h-[56px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-4 py-3 font-medium text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[52px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-2.5 sm:px-4 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
             >
-              <BedDouble className="w-5 h-5 shrink-0" />
+              <BedDouble className="w-4 h-4 shrink-0" />
               <span>{t.assignRoom}</span>
             </button>
             <button
               type="button"
               onClick={() => onQuickAction("event")}
-              className="min-h-[56px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-4 py-3 font-medium text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[52px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-2.5 sm:px-4 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
             >
-              <CalendarPlus className="w-5 h-5 shrink-0" />
+              <CalendarPlus className="w-4 h-4 shrink-0" />
               <span>{t.addEvent}</span>
             </button>
             <button
               type="button"
               onClick={() => onQuickAction("invite")}
-              className="min-h-[56px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-4 py-3 font-medium text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[52px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-2.5 sm:px-4 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
             >
-              <Mail className="w-5 h-5 shrink-0" />
+              <Mail className="w-4 h-4 shrink-0" />
               <span>{t.sendInvitation}</span>
             </button>
             {!simpleMode && (
@@ -238,17 +238,17 @@ export default function DashboardSection({
                 <button
                   type="button"
                   onClick={() => onQuickAction("vendor")}
-                  className="min-h-[56px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-4 py-3 font-medium text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="min-h-[52px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-2.5 sm:px-4 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
                 >
-                  <Store className="w-5 h-5 shrink-0" />
+                  <Store className="w-4 h-4 shrink-0" />
                   <span>{t.addVendor}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onQuickAction("expense")}
-                  className="min-h-[56px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-4 py-3 font-medium text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="min-h-[52px] bg-[#171717] text-white hover:bg-[#222222] border border-[#2E2E2E] rounded-xl px-2.5 sm:px-4 py-2.5 font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
                 >
-                  <IndianRupee className="w-5 h-5 shrink-0" />
+                  <IndianRupee className="w-4 h-4 shrink-0" />
                   <span>{t.addExpense}</span>
                 </button>
               </>

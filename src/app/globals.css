@@ -20,8 +20,16 @@ html,
 body {
   background-color: #080808;
   color: #ffffff;
+  max-width: 100vw;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* Subtle luxury scrollbar */

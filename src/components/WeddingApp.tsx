@@ -392,9 +392,9 @@ export default function WeddingApp() {
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-72 flex flex-col min-h-screen pb-24 lg:pb-8">
         {/* Top Utility Header */}
-        <header className="sticky top-0 z-30 bg-[#080808]/95 backdrop-blur-xs border-b border-[#262626] px-4 sm:px-8 py-3.5 flex items-center justify-between gap-3 no-print">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="lg:hidden font-serif text-xl text-white">
+        <header className="sticky top-0 z-30 bg-[#080808]/95 backdrop-blur-xs border-b border-[#262626] px-3 sm:px-8 py-3 flex items-center justify-between gap-2 no-print">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="lg:hidden font-serif text-lg sm:text-xl font-semibold text-white shrink-0">
               {t.appName}
             </span>
             <span className="hidden sm:inline-block text-sm text-[#A1A1A1] truncate">
@@ -402,17 +402,17 @@ export default function WeddingApp() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={startVoiceNavigation}
-              className={`min-h-[44px] min-w-[44px] px-3 rounded-xl text-xs sm:text-sm border flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`min-h-[40px] sm:min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm border flex items-center justify-center gap-1.5 cursor-pointer ${
                 listeningVoice
                   ? "bg-white text-[#080808] border-white font-semibold"
                   : "bg-[#171717] text-white border-[#2E2E2E] hover:border-white"
               }`}
               aria-label="Voice navigation"
-              title="Voice Navigation (say Guests, Rooms, Events)"
+              title="Voice Navigation"
             >
               <Mic className="w-4 h-4" />
               <span className="hidden md:inline">
@@ -423,7 +423,7 @@ export default function WeddingApp() {
             <button
               type="button"
               onClick={() => setNotificationsOpen(true)}
-              className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-[#171717] text-white border border-[#2E2E2E] hover:border-white flex items-center justify-center cursor-pointer"
+              className="min-h-[40px] sm:min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2.5 sm:px-3 rounded-xl bg-[#171717] text-white border border-[#2E2E2E] hover:border-white flex items-center justify-center cursor-pointer"
               aria-label="Reminders and notifications"
             >
               <Bell className="w-4 h-4" />
@@ -432,19 +432,19 @@ export default function WeddingApp() {
             <button
               type="button"
               onClick={() => updateUserPrefs(!simpleMode, lang)}
-              className={`min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
+              className={`min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                 simpleMode
                   ? "bg-white text-[#080808] border-white"
                   : "bg-[#171717] text-white border-[#2E2E2E] hover:border-white"
               }`}
             >
-              {simpleMode ? `${t.simpleMode}: ON` : t.simpleMode}
+              {simpleMode ? "Simple: ON" : "Simple"}
             </button>
 
             <button
               type="button"
               onClick={() => updateUserPrefs(simpleMode, lang === "en" ? "hi" : "en")}
-              className="min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-medium bg-[#171717] text-white border border-[#2E2E2E] hover:border-white cursor-pointer"
+              className="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-medium bg-[#171717] text-white border border-[#2E2E2E] hover:border-white cursor-pointer"
             >
               {lang === "en" ? "हिंदी" : "EN"}
             </button>
@@ -452,7 +452,7 @@ export default function WeddingApp() {
             <button
               type="button"
               onClick={handleLogout}
-              className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#171717] border border-[#2E2E2E] text-white"
+              className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-[#171717] border border-[#2E2E2E] text-white"
               aria-label={t.logout}
             >
               <LogOut className="w-4 h-4" />
@@ -461,7 +461,7 @@ export default function WeddingApp() {
         </header>
 
         {/* Active Section */}
-        <main className="flex-1 px-4 sm:px-8 py-6 max-w-6xl w-full mx-auto">
+        <main className="flex-1 px-3 sm:px-8 py-4 sm:py-6 max-w-6xl w-full mx-auto overflow-x-hidden">
           {activeSection === "dashboard" && (
             <DashboardSection
               data={data}
@@ -595,7 +595,7 @@ export default function WeddingApp() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#111111] border-t border-[#262626] px-2 py-1.5 flex items-center justify-around no-print"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#111111] border-t border-[#262626] px-1.5 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] flex items-center justify-around no-print"
       >
         {mobileBottomNav.map((item) => {
           const Icon = item.icon;
@@ -655,14 +655,14 @@ export default function WeddingApp() {
                       setActiveSection(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className={`min-h-[56px] px-4 rounded-xl flex items-center gap-3 text-left border ${
+                    className={`min-h-[52px] px-3 rounded-xl flex items-center gap-2.5 text-left border ${
                       active
                         ? "bg-white text-[#080808] border-white font-semibold"
                         : "bg-[#171717] text-white border-[#262626]"
                     }`}
                   >
-                    <Icon className="w-5 h-5 shrink-0" />
-                    <span className="text-sm">{item.label}</span>
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="text-xs sm:text-sm leading-tight">{item.label}</span>
                   </button>
                 );
               })}

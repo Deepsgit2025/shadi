@@ -5,6 +5,7 @@ node_modules/
 
 # Next.js / OpenNext / Cloudflare build outputs
 .next/
+.netlify/
 out/
 .open-next/
 .wrangler/
@@ -26,3 +27,6 @@ Thumbs.db
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+
+# Local Netlify folder
+.netlify

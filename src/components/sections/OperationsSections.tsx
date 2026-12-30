@@ -163,45 +163,90 @@ export function VendorsSection({
       </select>
 
       {compareMode && showFinances ? (
-        <div className="bg-[#111111] border border-[#262626] rounded-2xl overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#262626] text-[#A1A1A1]">
-              <tr>
-                <th className="p-4">Vendor</th>
-                <th className="p-4">Category</th>
-                <th className="p-4">Quoted</th>
-                <th className="p-4">Final Price</th>
-                <th className="p-4">Advance Paid</th>
-                <th className="p-4">Remaining</th>
-                <th className="p-4">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#262626]">
-              {filtered.map((v) => {
-                const bal = Math.max(0, Number(v.contract_amount) - Number(v.amount_paid));
-                return (
-                  <tr key={v.id}>
-                    <td className="p-4 font-medium text-white">{v.name}</td>
-                    <td className="p-4 text-[#A1A1A1]">{v.category}</td>
-                    <td className="p-4 text-[#A1A1A1]">
-                      ₹{Number(v.quoted_price || v.contract_amount).toLocaleString("en-IN")}
-                    </td>
-                    <td className="p-4 text-white">
-                      ₹{Number(v.contract_amount).toLocaleString("en-IN")}
-                    </td>
-                    <td className="p-4 text-white">
-                      ₹{Number(v.amount_paid).toLocaleString("en-IN")}
-                    </td>
-                    <td className="p-4 font-semibold text-white">
-                      ₹{bal.toLocaleString("en-IN")}
-                    </td>
-                    <td className="p-4 text-[#A1A1A1]">{v.status}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="md:hidden space-y-3">
+            {filtered.map((v) => {
+              const bal = Math.max(0, Number(v.contract_amount) - Number(v.amount_paid));
+              return (
+                <div
+                  key={v.id}
+                  className="bg-[#111111] border border-[#262626] rounded-2xl p-4 space-y-2 text-sm"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-white">{v.name}</span>
+                    <span className="text-xs text-[#A1A1A1]">{v.status}</span>
+                  </div>
+                  <p className="text-xs text-[#A1A1A1]">{v.category}</p>
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#262626] text-xs">
+                    <div>
+                      <span className="text-[#A1A1A1]">Quoted: </span>
+                      <span className="text-white">
+                        ₹{Number(v.quoted_price || v.contract_amount).toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#A1A1A1]">Final: </span>
+                      <span className="text-white">
+                        ₹{Number(v.contract_amount).toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#A1A1A1]">Paid: </span>
+                      <span className="text-white">
+                        ₹{Number(v.amount_paid).toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#A1A1A1]">Due: </span>
+                      <span className="text-white font-semibold">
+                        ₹{bal.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="hidden md:block bg-[#111111] border border-[#262626] rounded-2xl overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[#262626] text-[#A1A1A1]">
+                <tr>
+                  <th className="p-4">Vendor</th>
+                  <th className="p-4">Category</th>
+                  <th className="p-4">Quoted</th>
+                  <th className="p-4">Final Price</th>
+                  <th className="p-4">Advance Paid</th>
+                  <th className="p-4">Remaining</th>
+                  <th className="p-4">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#262626]">
+                {filtered.map((v) => {
+                  const bal = Math.max(0, Number(v.contract_amount) - Number(v.amount_paid));
+                  return (
+                    <tr key={v.id}>
+                      <td className="p-4 font-medium text-white">{v.name}</td>
+                      <td className="p-4 text-[#A1A1A1]">{v.category}</td>
+                      <td className="p-4 text-[#A1A1A1]">
+                        ₹{Number(v.quoted_price || v.contract_amount).toLocaleString("en-IN")}
+                      </td>
+                      <td className="p-4 text-white">
+                        ₹{Number(v.contract_amount).toLocaleString("en-IN")}
+                      </td>
+                      <td className="p-4 text-white">
+                        ₹{Number(v.amount_paid).toLocaleString("en-IN")}
+                      </td>
+                      <td className="p-4 font-semibold text-white">
+                        ₹{bal.toLocaleString("en-IN")}
+                      </td>
+                      <td className="p-4 text-[#A1A1A1]">{v.status}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.map((v) => {

@@ -162,9 +162,6 @@ export function WhatsAppSection({
   const guest = data.guests.find((g) => g.id.toString() === guestId);
   const inviteSlug = data.invitations[0]?.share_slug || "mehta-kapoor-royal";
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const uniqueGuestLink = guest
-    ? `${origin}/invite/${inviteSlug}?guest=${encodeURIComponent(guest.rsvp_token || "")}`
-    : `${origin}/invite/${inviteSlug}`;
 
   const nextEvent = data.events.find((e) => e.is_enabled === 1);
   const latestAnnouncement = data.announcements[0];
