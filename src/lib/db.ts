@@ -486,7 +486,7 @@ async function seedInitialData(db: AsyncDb) {
     await db
       .prepare(
         `INSERT OR REPLACE INTO wedding_profile (id, wedding_name, bride_name, groom_name, bride_parents, groom_parents, wedding_date, wedding_location, city, tradition_style, total_budget, is_demo)
-         VALUES (1, 'Ostwal & Mehta Wedding', 'Shubhangi Ostwal', 'Archit Mehta', '', 'Late Rajesh Mehta & Trishla Mehta', '2027-02-14', 'Venue To Be Decided', '', 'North Indian Grand', 0, 0)`
+         VALUES (1, 'Ostwal & Mehta Wedding', 'Shubhangi Ostwal', 'Archit Mehta', '', 'Late Rajesh Mehta & Trishla Mehta', '2027-02-21', 'Indraprasth Garden, Near Bus Stand', 'Barnagar, Madhya Pradesh', 'North Indian Grand', 0, 0)`
       )
       .run();
 

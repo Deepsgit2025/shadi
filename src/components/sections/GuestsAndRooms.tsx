@@ -35,7 +35,7 @@ export function GuestsSection({
 }) {
   const [search, setSearch] = useState("");
   const [sideFilter, setSideFilter] = useState("All");
-  const [rsvpFilter, setRsvpFilter] = useState("All");
+  const [groupFilter, setGroupFilter] = useState("All");
   const [expandedGuestId, setExpandedGuestId] = useState<number | null>(null);
   const [editingGuest, setEditingGuest] = useState<Guest | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -48,14 +48,20 @@ export function GuestsSection({
   const canDelete = canManageOperations(data.user.role);
 
   const filtered = data.guests.filter((g) => {
+    const q = search.toLowerCase();
     const matchesSearch =
-      g.full_name.toLowerCase().includes(search.toLowerCase()) ||
-      g.city.toLowerCase().includes(search.toLowerCase()) ||
-      g.family_group.toLowerCase().includes(search.toLowerCase()) ||
+      g.full_name.toLowerCase().includes(q) ||
+      g.family_group.toLowerCase().includes(q) ||
+      g.side.toLowerCase().includes(q) ||
+      g.category.toLowerCase().includes(q) ||
       g.phone.includes(search);
     const matchesSide = sideFilter === "All" || g.side === sideFilter;
-    const matchesRsvp = rsvpFilter === "All" || g.rsvp_status === rsvpFilter;
-    return matchesSearch && matchesSide && matchesRsvp;
+    const matchesGroup =
+      groupFilter === "All" ||
+      (groupFilter === "FamilyOnly"
+        ? g.family_group !== "Friends" && g.category !== "Friend"
+        : g.family_group === groupFilter || g.category === groupFilter);
+    return matchesSearch && matchesSide && matchesGroup;
   });
 
   async function updateGuestField(guest: Guest, patch: Partial<Guest>, msg: string) {
@@ -238,15 +244,23 @@ export function GuestsSection({
           <option value="Both">Both</option>
         </select>
         <select
-          aria-label="Filter by RSVP"
-          value={rsvpFilter}
-          onChange={(e) => setRsvpFilter(e.target.value)}
+          aria-label="Filter by group or pariwar"
+          value={groupFilter}
+          onChange={(e) => setGroupFilter(e.target.value)}
           className="min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-white shrink-0"
         >
-          <option value="All">RSVP</option>
-          <option value="Confirmed">Confirmed</option>
-          <option value="Pending">Pending</option>
-          <option value="Declined">Declined</option>
+          <option value="All">All Groups</option>
+          <option value="FamilyOnly">Family (All Pariwar)</option>
+          <option value="Friends">Friends</option>
+          <option value="Mama Pariwar">Mama Pariwar</option>
+          <option value="Bua Pariwar">Bua Pariwar</option>
+          <option value="Chacha Pariwar">Chacha Pariwar</option>
+          <option value="Tau Pariwar">Tau Pariwar</option>
+          <option value="Mausi Pariwar">Mausi Pariwar</option>
+          <option value="Nana-Nani Pariwar">Nana-Nani Pariwar</option>
+          <option value="Dada-Dadi Pariwar">Dada-Dadi Pariwar</option>
+          <option value="Jija-Didi Pariwar">Jija-Didi Pariwar</option>
+          <option value="Other">Other</option>
         </select>
       </div>
 
