@@ -222,9 +222,11 @@ export function AssignRoomModal({
   onClose: () => void;
   onSaved: (msg: string) => void;
 }) {
-  const [guestId, setGuestId] = useState(
-    guests.find((g) => !g.room_id)?.id?.toString() || guests[0]?.id?.toString() || ""
-  );
+  const [selectedIds, setSelectedIds] = useState<number[]>(() => {
+    const firstUnassigned = guests.find((g) => !g.room_id)?.id;
+    return firstUnassigned ? [firstUnassigned] : [];
+  });
+  const [guestSearch, setGuestSearch] = useState("");
   const [roomId, setRoomId] = useState(
     defaultRoomId?.toString() ||
       rooms.find((r) => r.status === "Available")?.id?.toString() ||
@@ -234,9 +236,31 @@ export function AssignRoomModal({
   const [saving, setSaving] = useState(false);
   const [warn, setWarn] = useState("");
 
+  const filteredGuests = guests.filter(
+    (g) =>
+      !guestSearch.trim() ||
+      g.full_name.toLowerCase().includes(guestSearch.toLowerCase()) ||
+      (g.family_group || "").toLowerCase().includes(guestSearch.toLowerCase())
+  );
+
+  const selectedRoom = rooms.find((r) => r.id === Number(roomId));
+  const selectedTotalPax = guests
+    .filter((g) => selectedIds.includes(g.id))
+    .reduce((sum, g) => sum + Number(g.guest_count || 1), 0);
+
+  function toggleGuest(id: number) {
+    setWarn("");
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
+
   async function submit(e: React.FormEvent, force = false) {
     e.preventDefault();
-    if (!guestId || !roomId) return;
+    if (selectedIds.length === 0 || !roomId) {
+      setWarn("Please select at least 1 guest.");
+      return;
+    }
     setSaving(true);
     setWarn("");
     const res = await fetch("/api/rooms", {
@@ -244,7 +268,7 @@ export function AssignRoomModal({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "assign",
-        guest_id: Number(guestId),
+        guest_ids: selectedIds,
         room_id: Number(roomId),
         force,
       }),
@@ -254,62 +278,107 @@ export function AssignRoomModal({
     if (res.status === 409 && out.doubleBooking) {
       setWarn(out.error);
     } else if (res.ok) {
-      onSaved("Room assigned successfully.");
+      onSaved(`Assigned ${selectedIds.length} guest(s) to room.`);
+    } else {
+      setWarn(out.error || "Could not assign room.");
     }
   }
 
   return (
-    <ModalFrame title="Assign Room to Guest" onClose={onClose}>
+    <ModalFrame title="Assign Guests to Room" onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
-        <div>
-          <label className={labelCls}>Select Guest / Family</label>
-          <select
-            className={inputCls}
-            value={guestId}
-            onChange={(e) => setGuestId(e.target.value)}
-            required
-          >
-            {guests.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.full_name} ({g.guest_count} guests
-                {g.elder_care_needed ? " • Elder Care" : ""})
-              </option>
-            ))}
-          </select>
-        </div>
         <div>
           <label className={labelCls}>Select Room</label>
           <select
             className={inputCls}
             value={roomId}
-            onChange={(e) => setRoomId(e.target.value)}
+            onChange={(e) => {
+              setRoomId(e.target.value);
+              setWarn("");
+            }}
             required
           >
             {rooms.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.hotel_name} — Room {r.room_number} ({r.room_type}, {r.floor}
-                {r.elder_accessible ? ", Elder-Friendly" : ""}) [{r.status}]
+                {r.hotel_name} — Room {r.room_number} (Max {r.capacity}) [{r.status}]
               </option>
             ))}
           </select>
         </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="text-xs sm:text-sm font-medium text-[#A1A1A1]">
+              Tap to Select 1, 2 or 3+ Guests
+            </label>
+            <span className="text-xs text-white font-medium">
+              {selectedIds.length} selected ({selectedTotalPax} pax)
+              {selectedRoom ? ` / Max ${selectedRoom.capacity}` : ""}
+            </span>
+          </div>
+          <input
+            type="text"
+            placeholder="Search guest name..."
+            value={guestSearch}
+            onChange={(e) => setGuestSearch(e.target.value)}
+            className="w-full min-h-[42px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-3 text-sm text-white placeholder-[#737373] focus:outline-none focus:border-white"
+          />
+          <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+            {filteredGuests.map((g) => {
+              const checked = selectedIds.includes(g.id);
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => toggleGuest(g.id)}
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    checked
+                      ? "bg-white text-[#080808] border-white font-medium"
+                      : "bg-[#171717] text-white border-[#262626] hover:border-[#404040]"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm truncate">{g.full_name}</p>
+                    <p
+                      className={`text-[11px] truncate ${
+                        checked ? "text-[#404040]" : "text-[#A1A1A1]"
+                      }`}
+                    >
+                      {g.guest_count} pax{g.room_number ? ` • Currently Room ${g.room_number}` : " • Unassigned"}
+                    </p>
+                  </div>
+                  <span
+                    className={`text-xs px-2 py-0.5 rounded-md border shrink-0 ${
+                      checked
+                        ? "bg-[#080808] text-white border-[#080808]"
+                        : "bg-[#111111] text-[#A1A1A1] border-[#2E2E2E]"
+                    }`}
+                  >
+                    {checked ? "Selected" : "Select"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {warn && (
           <div className="bg-[#171717] border border-white/50 rounded-xl p-3 text-sm text-white">
             {warn}
           </div>
         )}
-        {warn ? (
+        {warn && selectedIds.length > 0 ? (
           <button
             type="button"
             disabled={saving}
             onClick={(e) => submit(e as unknown as React.FormEvent, true)}
             className={primaryBtn}
           >
-            Confirm Anyway (Override Capacity)
+            Confirm Anyway (Fit All {selectedIds.length} in Room)
           </button>
         ) : (
-          <button type="submit" disabled={saving} className={primaryBtn}>
-            {saving ? "Assigning..." : "Confirm Room Assignment"}
+          <button type="submit" disabled={saving || selectedIds.length === 0} className={primaryBtn}>
+            {saving ? "Assigning..." : `Assign ${selectedIds.length || ""} Guest${selectedIds.length === 1 ? "" : "s"} to Room`}
           </button>
         )}
       </form>

@@ -13,54 +13,95 @@ export async function POST(request: Request) {
     const b = await request.json();
     const db = await getDb();
 
+    if (b.action === "unassign") {
+      const guestId = Number(b.guest_id);
+      if (!guestId) {
+        return NextResponse.json({ error: "Guest is required." }, { status: 400 });
+      }
+      const guest = (await db
+        .prepare("SELECT id, room_id FROM guests WHERE id = ? AND wedding_id = ?")
+        .get(guestId, wid)) as { id: number; room_id: number | null } | undefined;
+      if (!guest) {
+        return NextResponse.json({ error: "Guest not found." }, { status: 404 });
+      }
+      await db
+        .prepare("UPDATE guests SET room_id = NULL WHERE id = ? AND wedding_id = ?")
+        .run(guestId, wid);
+      if (guest.room_id) {
+        const remaining = (await db
+          .prepare("SELECT COUNT(*) as cnt FROM guests WHERE room_id = ? AND wedding_id = ?")
+          .get(guest.room_id, wid)) as { cnt: number };
+        if (remaining.cnt === 0) {
+          await db
+            .prepare("UPDATE rooms SET status = 'Available' WHERE id = ? AND wedding_id = ?")
+            .run(guest.room_id, wid);
+        }
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     if (b.action === "assign" || b.action === "move") {
       const roomId = Number(b.room_id);
-      const guestId = Number(b.guest_id);
-      if (!roomId || !guestId) {
-        return NextResponse.json({ error: "Both room and guest are required." }, { status: 400 });
+      const guestIds: number[] = Array.isArray(b.guest_ids)
+        ? b.guest_ids.map((id: unknown) => Number(id)).filter((n: number) => n > 0)
+        : b.guest_id
+        ? [Number(b.guest_id)]
+        : [];
+      if (!roomId || guestIds.length === 0) {
+        return NextResponse.json({ error: "Both room and at least one guest are required." }, { status: 400 });
       }
 
       const room = (await db
         .prepare("SELECT * FROM rooms WHERE id = ? AND wedding_id = ?")
         .get(roomId, wid)) as { id: number; capacity: number; room_number: string } | undefined;
-      const guest = (await db
-        .prepare("SELECT * FROM guests WHERE id = ? AND wedding_id = ?")
-        .get(guestId, wid)) as { id: number; guest_count: number; room_id: number | null } | undefined;
-
-      if (!room || !guest) {
-        return NextResponse.json({ error: "Room or guest not found." }, { status: 404 });
+      if (!room) {
+        return NextResponse.json({ error: "Room not found." }, { status: 404 });
       }
 
-      // Double-booking / occupancy check
-      const currentOccupants = (await db
-        .prepare(
-          "SELECT COALESCE(SUM(guest_count), 0) as total FROM guests WHERE room_id = ? AND wedding_id = ? AND id != ?"
-        )
-        .get(roomId, wid, guestId)) as { total: number };
+      const selectedGuests: { id: number; guest_count: number; room_id: number | null }[] = [];
+      for (const gid of guestIds) {
+        const g = (await db
+          .prepare("SELECT id, guest_count, room_id FROM guests WHERE id = ? AND wedding_id = ?")
+          .get(gid, wid)) as { id: number; guest_count: number; room_id: number | null } | undefined;
+        if (g) selectedGuests.push(g);
+      }
+      if (selectedGuests.length === 0) {
+        return NextResponse.json({ error: "Selected guests not found." }, { status: 404 });
+      }
 
-      if (currentOccupants.total + guest.guest_count > room.capacity && !b.force) {
+      // Existing occupants in this room (excluding guests being re-assigned)
+      const existingOccupants = (await db
+        .prepare("SELECT id, guest_count FROM guests WHERE room_id = ? AND wedding_id = ?")
+        .all(roomId, wid)) as { id: number; guest_count: number }[];
+      const selectedSet = new Set(selectedGuests.map((g) => g.id));
+      const existingOtherPax = existingOccupants
+        .filter((o) => !selectedSet.has(o.id))
+        .reduce((sum, o) => sum + Number(o.guest_count || 1), 0);
+      const addedPax = selectedGuests.reduce((sum, g) => sum + Number(g.guest_count || 1), 0);
+
+      if (existingOtherPax + addedPax > room.capacity && !b.force) {
         return NextResponse.json(
           {
-            error: `Double-booking warning: Room ${room.room_number} capacity is ${room.capacity}, and assigning this family (${guest.guest_count}) would reach ${currentOccupants.total + guest.guest_count} guests.`,
+            error: `Capacity alert: Room ${room.room_number} capacity is ${room.capacity}, and fitting ${selectedGuests.length} guest(s) will reach ${existingOtherPax + addedPax} people.`,
             doubleBooking: true,
           },
           { status: 409 }
         );
       }
 
-      const oldRoomId = guest.room_id;
-      await db.prepare("UPDATE guests SET room_id = ?, room_needed = 1 WHERE id = ? AND wedding_id = ?").run(
-        roomId,
-        guestId,
-        wid
-      );
+      const oldRoomIds = new Set<number>();
+      for (const g of selectedGuests) {
+        if (g.room_id && g.room_id !== roomId) oldRoomIds.add(g.room_id);
+        await db
+          .prepare("UPDATE guests SET room_id = ?, room_needed = 1 WHERE id = ? AND wedding_id = ?")
+          .run(roomId, g.id, wid);
+      }
       await db.prepare("UPDATE rooms SET status = 'Occupied' WHERE id = ? AND wedding_id = ?").run(
         roomId,
         wid
       );
 
-      // If moved from another room, mark old room Available if now empty
-      if (oldRoomId && oldRoomId !== roomId) {
+      for (const oldRoomId of oldRoomIds) {
         const remaining = (await db
           .prepare("SELECT COUNT(*) as cnt FROM guests WHERE room_id = ? AND wedding_id = ?")
           .get(oldRoomId, wid)) as { cnt: number };

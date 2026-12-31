@@ -770,7 +770,7 @@ export function RoomsSection({
                           <span>Room {room.room_number}</span>
                           {occupants.length > 0 && (
                             <span className="text-xs text-[#A1A1A1] truncate">
-                              • {occupants[0].full_name}
+                              • {occupants.map((o) => o.full_name).join(", ")} ({totalPax}/{room.capacity})
                             </span>
                           )}
                         </span>
@@ -819,19 +819,41 @@ export function RoomsSection({
                                     {occ.full_name} ({occ.guest_count})
                                   </span>
                                   {canEdit && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setMoveGuest(occ);
-                                        setTargetRoomId(
-                                          data.rooms.find((r) => r.id !== room.id)?.id?.toString() ||
-                                            ""
-                                        );
-                                      }}
-                                      className="text-xs text-[#A1A1A1] hover:text-white underline cursor-pointer"
-                                    >
-                                      Move
-                                    </button>
+                                    <div className="flex items-center gap-3 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setMoveGuest(occ);
+                                          setTargetRoomId(
+                                            data.rooms.find((r) => r.id !== room.id)?.id?.toString() ||
+                                              ""
+                                          );
+                                        }}
+                                        className="text-xs text-[#A1A1A1] hover:text-white underline cursor-pointer"
+                                      >
+                                        Move
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          const res = await fetch("/api/rooms", {
+                                            method: "POST",
+                                            headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({
+                                              action: "unassign",
+                                              guest_id: occ.id,
+                                            }),
+                                          });
+                                          if (res.ok) {
+                                            onToast(`${occ.full_name} removed from room.`);
+                                            onRefresh();
+                                          }
+                                        }}
+                                        className="text-xs text-[#A1A1A1] hover:text-white underline cursor-pointer"
+                                      >
+                                        Remove
+                                      </button>
+                                    </div>
                                   )}
                                 </div>
                               ))}
