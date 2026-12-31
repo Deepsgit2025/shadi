@@ -220,48 +220,50 @@ export function GuestsSection({
         )}
       </div>
 
-      {/* Compact Single-Line Search & Filter */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1 min-w-0">
+      {/* Search Bar + Separate Filter Dropdowns */}
+      <div className="space-y-2">
+        <div className="relative w-full">
           <Search className="w-4 h-4 text-[#A1A1A1] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search guest..."
+            placeholder="Search guest by name or phone..."
             className="w-full min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl pl-9 pr-3 text-sm text-white placeholder-[#737373] focus:outline-none focus:border-white"
           />
         </div>
-        <select
-          aria-label="Filter by side"
-          value={sideFilter}
-          onChange={(e) => setSideFilter(e.target.value)}
-          className="min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-white shrink-0"
-        >
-          <option value="All">Side</option>
-          <option value="Bride">Bride</option>
-          <option value="Groom">Groom</option>
-          <option value="Both">Both</option>
-        </select>
-        <select
-          aria-label="Filter by group or pariwar"
-          value={groupFilter}
-          onChange={(e) => setGroupFilter(e.target.value)}
-          className="min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-white shrink-0"
-        >
-          <option value="All">All Groups</option>
-          <option value="FamilyOnly">Family (All Pariwar)</option>
-          <option value="Friends">Friends</option>
-          <option value="Mama Pariwar">Mama Pariwar</option>
-          <option value="Bua Pariwar">Bua Pariwar</option>
-          <option value="Chacha Pariwar">Chacha Pariwar</option>
-          <option value="Tau Pariwar">Tau Pariwar</option>
-          <option value="Mausi Pariwar">Mausi Pariwar</option>
-          <option value="Nana-Nani Pariwar">Nana-Nani Pariwar</option>
-          <option value="Dada-Dadi Pariwar">Dada-Dadi Pariwar</option>
-          <option value="Jija-Didi Pariwar">Jija-Didi Pariwar</option>
-          <option value="Other">Other</option>
-        </select>
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            aria-label="Filter by side"
+            value={sideFilter}
+            onChange={(e) => setSideFilter(e.target.value)}
+            className="w-full min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-3 text-xs sm:text-sm text-white focus:outline-none focus:border-white"
+          >
+            <option value="All">All Sides</option>
+            <option value="Bride">Bride (Shubhangi)</option>
+            <option value="Groom">Groom (Archit)</option>
+            <option value="Both">Both Sides</option>
+          </select>
+          <select
+            aria-label="Filter by family or friends"
+            value={groupFilter}
+            onChange={(e) => setGroupFilter(e.target.value)}
+            className="w-full min-h-[42px] bg-[#111111] border border-[#262626] rounded-xl px-3 text-xs sm:text-sm text-white focus:outline-none focus:border-white"
+          >
+            <option value="All">Filter: All (Family &amp; Friends)</option>
+            <option value="FamilyOnly">Family (All Pariwar)</option>
+            <option value="Friends">Friends</option>
+            <option value="Mama Pariwar">Mama Pariwar</option>
+            <option value="Bua Pariwar">Bua Pariwar</option>
+            <option value="Chacha Pariwar">Chacha Pariwar</option>
+            <option value="Tau Pariwar">Tau Pariwar</option>
+            <option value="Mausi Pariwar">Mausi Pariwar</option>
+            <option value="Nana-Nani Pariwar">Nana-Nani Pariwar</option>
+            <option value="Dada-Dadi Pariwar">Dada-Dadi Pariwar</option>
+            <option value="Jija-Didi Pariwar">Jija-Didi Pariwar</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
       </div>
 
       {/* Compact 1-Line Expandable Guest Rows (Phone-First) */}
