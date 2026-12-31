@@ -36,14 +36,17 @@ export async function GET(
   if (guestToken) {
     const guest = (await db
       .prepare(
-        "SELECT id, full_name, phone, rsvp_status, guest_count, meal_preference, arrival_date, departure_date, allergies, room_id FROM guests WHERE wedding_id = ? AND rsvp_token = ?"
+        "SELECT id, full_name, phone, rsvp_status, guest_count, invited_count, meal_preference, arrival_date, departure_date, allergies, room_id FROM guests WHERE wedding_id = ? AND rsvp_token = ?"
       )
       .get(invitation.wedding_id, guestToken)) as
-      | { id: number; full_name: string; room_id: number | null }
+      | { id: number; full_name: string; guest_count: number; invited_count: number | null; room_id: number | null }
       | undefined;
 
     if (guest) {
-      guestDetails = guest as Record<string, unknown>;
+      guestDetails = {
+        ...(guest as Record<string, unknown>),
+        invited_count: guest.invited_count ?? guest.guest_count,
+      };
       if (guest.room_id) {
         assignedRoom =
           ((await db
@@ -92,7 +95,7 @@ export async function POST(
     const rsvpStatus = ["Confirmed", "Declined"].includes(b.rsvp_status)
       ? b.rsvp_status
       : "Confirmed";
-    const guestCount = Math.max(1, Number(b.guest_count ?? 1));
+    const rawAttending = Number(b.attending_count ?? b.guest_count ?? 1);
     const mealPreference = String(b.meal_preference ?? "Pure Veg");
     const arrivalDate = String(b.arrival_date ?? "");
     const departureDate = String(b.departure_date ?? "");
@@ -104,20 +107,35 @@ export async function POST(
 
     const existing = guestToken
       ? ((await db
-          .prepare("SELECT id FROM guests WHERE wedding_id = ? AND rsvp_token = ?")
-          .get(invitation.wedding_id, guestToken)) as { id: number } | undefined)
+          .prepare("SELECT id, guest_count, invited_count FROM guests WHERE wedding_id = ? AND rsvp_token = ?")
+          .get(invitation.wedding_id, guestToken)) as
+          | { id: number; guest_count: number; invited_count: number | null }
+          | undefined)
       : ((await db
           .prepare(
-            "SELECT id FROM guests WHERE wedding_id = ? AND (lower(full_name) = lower(?) OR (? != '' AND phone = ?))"
+            "SELECT id, guest_count, invited_count FROM guests WHERE wedding_id = ? AND (lower(full_name) = lower(?) OR (? != '' AND phone = ?))"
           )
-          .get(invitation.wedding_id, fullName, phone, phone)) as { id: number } | undefined);
+          .get(invitation.wedding_id, fullName, phone, phone)) as
+          | { id: number; guest_count: number; invited_count: number | null }
+          | undefined);
 
     if (existing) {
+      const maxAllowed = Math.max(1, Number(existing.invited_count ?? existing.guest_count ?? 1));
+      if (rsvpStatus === "Confirmed") {
+        if (!Number.isFinite(rawAttending) || rawAttending < 1 || rawAttending > maxAllowed) {
+          return NextResponse.json(
+            { error: `Total attending cannot exceed ${maxAllowed} invited guests.` },
+            { status: 400 }
+          );
+        }
+      }
+      const finalCount = rsvpStatus === "Declined" ? 0 : Math.floor(rawAttending);
       await db.prepare(
-        `UPDATE guests SET rsvp_status = ?, guest_count = ?, meal_preference = ?, arrival_date = ?, departure_date = ?, allergies = ?, invitation_status = 'Confirmed' WHERE id = ?`
+        `UPDATE guests SET rsvp_status = ?, guest_count = ?, invited_count = ?, meal_preference = ?, arrival_date = ?, departure_date = ?, allergies = ?, invitation_status = 'Confirmed' WHERE id = ?`
       ).run(
         rsvpStatus,
-        guestCount,
+        finalCount,
+        maxAllowed,
         mealPreference,
         arrivalDate,
         departureDate,
@@ -125,16 +143,25 @@ export async function POST(
         existing.id
       );
     } else {
+      const invitedCount = Math.min(20, Math.max(1, Math.floor(Number(b.invited_count ?? rawAttending ?? 1))));
+      if (rsvpStatus === "Confirmed" && (rawAttending < 1 || rawAttending > invitedCount)) {
+        return NextResponse.json(
+          { error: `Total attending cannot exceed ${invitedCount} invited guests.` },
+          { status: 400 }
+        );
+      }
+      const finalCount = rsvpStatus === "Declined" ? 0 : Math.min(invitedCount, Math.max(1, Math.floor(rawAttending)));
       const token = `g-${invitation.wedding_id}-${Date.now().toString(36)}`;
       await db.prepare(
-        `INSERT INTO guests (wedding_id, full_name, side, category, phone, rsvp_status, guest_count, meal_preference, arrival_date, departure_date, allergies, rsvp_token, invitation_status, notes, is_demo)
-         VALUES (?, ?, 'Both', 'Family', ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', 'RSVP submitted via digital invitation link', 0)`
+        `INSERT INTO guests (wedding_id, full_name, side, category, phone, rsvp_status, guest_count, invited_count, meal_preference, arrival_date, departure_date, allergies, rsvp_token, invitation_status, notes, is_demo)
+         VALUES (?, ?, 'Both', 'Family', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', 'RSVP submitted via digital invitation link', 0)`
       ).run(
         invitation.wedding_id,
         fullName,
         phone,
         rsvpStatus,
-        guestCount,
+        finalCount,
+        invitedCount,
         mealPreference,
         arrivalDate,
         departureDate,

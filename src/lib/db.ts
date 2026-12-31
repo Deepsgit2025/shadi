@@ -272,6 +272,7 @@ async function initSchema(db: AsyncDb) {
       city TEXT DEFAULT '',
       rsvp_status TEXT NOT NULL DEFAULT 'Pending' CHECK(rsvp_status IN ('Confirmed', 'Pending', 'Declined')),
       guest_count INTEGER NOT NULL DEFAULT 1,
+      invited_count INTEGER DEFAULT NULL,
       meal_preference TEXT NOT NULL DEFAULT 'Pure Veg',
       arrival_date TEXT DEFAULT '',
       departure_date TEXT DEFAULT '',
@@ -476,6 +477,7 @@ async function migrateSchema(db: AsyncDb) {
   await ensureColumn(db, "wedding_profile", "groom_parents", "TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, "guests", "rsvp_token", "TEXT DEFAULT ''");
   await ensureColumn(db, "guests", "allergies", "TEXT DEFAULT ''");
+  await ensureColumn(db, "guests", "invited_count", "INTEGER DEFAULT NULL");
 }
 
 async function seedInitialData(db: AsyncDb) {
