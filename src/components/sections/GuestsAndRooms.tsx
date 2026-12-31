@@ -328,14 +328,6 @@ export function GuestsSection({
                     </p>
 
                     <div className="flex flex-wrap gap-2">
-                      <span className="text-xs px-2.5 py-1 rounded-lg bg-[#171717] border border-[#262626] text-[#A1A1A1]">
-                        Meal: {guest.meal_preference}
-                      </span>
-                      {guest.arrival_date && (
-                        <span className="text-xs px-2.5 py-1 rounded-lg bg-[#171717] border border-[#262626] text-[#A1A1A1]">
-                          {guest.arrival_date} → {guest.departure_date || "?"}
-                        </span>
-                      )}
                       {guest.elder_care_needed === 1 && (
                         <span className="text-xs px-2.5 py-1 rounded-lg bg-[#171717] border border-white/40 text-white">
                           Elder Care

@@ -97,10 +97,6 @@ function PublicInviteContent() {
   const [isLockedInvited, setIsLockedInvited] = useState(false);
   const [limitWarning, setLimitWarning] = useState("");
 
-  const [mealPreference, setMealPreference] = useState("Pure Veg");
-  const [arrivalDate, setArrivalDate] = useState("2027-02-20");
-  const [departureDate, setDepartureDate] = useState("2027-02-22");
-  const [allergies, setAllergies] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState("");
@@ -130,10 +126,6 @@ function PublicInviteContent() {
             const currentAttending = Number(data.guestDetails.guest_count || maxInv);
             setAttendingCount(Math.min(maxInv, Math.max(1, currentAttending)));
           }
-          setMealPreference(data.guestDetails.meal_preference || "Pure Veg");
-          if (data.guestDetails.arrival_date) setArrivalDate(data.guestDetails.arrival_date);
-          if (data.guestDetails.departure_date) setDepartureDate(data.guestDetails.departure_date);
-          if (data.guestDetails.allergies) setAllergies(data.guestDetails.allergies);
         }
       })
       .catch(() => setNotFound(true));
@@ -197,10 +189,6 @@ function PublicInviteContent() {
           invited_count: invitedCount,
           attending_count: rsvpStatus === "Declined" ? 0 : attendingCount,
           guest_count: rsvpStatus === "Declined" ? 0 : attendingCount,
-          meal_preference: mealPreference,
-          arrival_date: arrivalDate,
-          departure_date: departureDate,
-          allergies,
         }),
       });
       const data = await res.json();
@@ -560,51 +548,6 @@ function PublicInviteContent() {
                   </p>
                 )}
               </div>
-
-              {rsvpStatus === "Confirmed" && (
-                <>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs text-[#A1A1A1] mb-1.5">
-                        Food Preference
-                      </label>
-                      <select
-                        value={mealPreference}
-                        onChange={(e) => setMealPreference(e.target.value)}
-                        className="w-full min-h-[46px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-3 text-sm text-white focus:outline-none focus:border-white"
-                      >
-                        <option value="Pure Veg">Pure Veg</option>
-                        <option value="Jain">Jain</option>
-                        <option value="Veg & Non-Veg">Veg &amp; Non-Veg</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs text-[#A1A1A1] mb-1.5">Arrival Date</label>
-                      <input
-                        type="date"
-                        value={arrivalDate}
-                        onChange={(e) => setArrivalDate(e.target.value)}
-                        className="w-full min-h-[46px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-3 text-sm text-white focus:outline-none focus:border-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-[#A1A1A1] mb-1.5">Departure Date</label>
-                      <input
-                        type="date"
-                        value={departureDate}
-                        onChange={(e) => setDepartureDate(e.target.value)}
-                        className="w-full min-h-[46px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-3 text-sm text-white focus:outline-none focus:border-white"
-                      />
-                    </div>
-                  </div>
-                  <input
-                    placeholder="Food Allergies or Special Requests (optional)"
-                    value={allergies}
-                    onChange={(e) => setAllergies(e.target.value)}
-                    className="w-full min-h-[46px] bg-[#171717] border border-[#2E2E2E] rounded-xl px-4 text-sm text-white placeholder-[#737373] focus:outline-none focus:border-white"
-                  />
-                </>
-              )}
 
               {err && (
                 <p className="text-sm text-white bg-[#262626] border border-[#3F3F3F] rounded-xl px-4 py-2.5">

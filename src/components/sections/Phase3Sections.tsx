@@ -197,8 +197,8 @@ export function WhatsAppSection({
         hi: `नमस्ते ${gName},\nविवाह स्थल का पता और मैप लिंक:\n${data.profile.wedding_location}, ${data.profile.city}\nGoogle Maps: ${mapsUrl}`,
       },
       rsvp: {
-        en: `Namaste ${gName},\nKindly confirm your arrival & departure dates and meal preferences for ${data.profile.wedding_name} using your personal link:\n${gLink}`,
-        hi: `नमस्ते ${gName},\nकृपया अपने आने-जाने की तारीख और भोजन की पसंद इस लिंक पर दर्ज करें:\n${gLink}`,
+        en: `Namaste ${gName},\nKindly confirm your attendance and number of guests for ${data.profile.wedding_name} using your personal link:\n${gLink}`,
+        hi: `नमस्ते ${gName},\nकृपया अपनी उपस्थिति और मेहमानों की संख्या इस लिंक पर कन्फर्म करें:\n${gLink}`,
       },
       announcement: {
         en: `Family Update (${data.profile.wedding_name}):\n${latestAnnouncement?.title || "Update"}\n${latestAnnouncement?.message || ""}`,
